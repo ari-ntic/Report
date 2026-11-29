@@ -2167,3 +2167,154 @@ body { background-color:#eff6ff !important; }
  window.addEventListener('wheel',wheel,{capture:true,passive:false});window.addEventListener('touchstart',touchStart,{capture:true,passive:true});window.addEventListener('touchmove',touchMove,{capture:true,passive:false});window.addEventListener('touchend',touchEnd,{capture:true,passive:true});window.addEventListener('touchcancel',touchEnd,{capture:true,passive:true});
 })();
 </script>
+
+
+<script id="app-mobile-pinch-text-zoom">
+(function () {
+  'use strict';
+  if (window.__appPinchTextZoomInstalled) return;
+  window.__appPinchTextZoomInstalled = true;
+
+  var MIN_SCALE = 0.75;
+  var MAX_SCALE = 2.00;
+  var scale = 1;
+  var gesture = null;
+  var elements = new WeakMap();
+  var textTags = new Set([
+    'A','ABBR','B','BUTTON','CAPTION','DD','DT','EM','H1','H2','H3','H4','H5','H6',
+    'I','LABEL','LI','OPTION','P','SMALL','SPAN','STRONG','SUMMARY','TD','TH',
+    'INPUT','TEXTAREA','SELECT'
+  ]);
+  var ignoredTags = new Set([
+    'SCRIPT','STYLE','NOSCRIPT','SVG','PATH','IMG','VIDEO','AUDIO','CANVAS'
+  ]);
+  var mobile = window.matchMedia('(max-width: 1000px), (pointer: coarse)');
+
+  function distance(a, b) {
+    var x = a.clientX - b.clientX;
+    var y = a.clientY - b.clientY;
+    return Math.sqrt(x * x + y * y);
+  }
+
+  function isPhotoViewer(target) {
+    return !!(target && target.closest &&
+      target.closest('#photoImgBox, #photoViewerOverlay, .photo-viewer-frame'));
+  }
+
+  function hasText(el) {
+    if (textTags.has(el.tagName)) return true;
+    for (var n = el.firstChild; n; n = n.nextSibling) {
+      if (n.nodeType === 3 && n.nodeValue.trim()) return true;
+    }
+    return false;
+  }
+
+  function remember(el) {
+    if (!el || el.nodeType !== 1 || ignoredTags.has(el.tagName) || !hasText(el)) return;
+    if (elements.has(el)) return;
+
+    var style = window.getComputedStyle(el);
+    var font = parseFloat(style.fontSize);
+    if (!font || !isFinite(font)) return;
+
+    var line = style.lineHeight;
+    var linePx = (line && line !== 'normal') ? parseFloat(line) : 0;
+    elements.set(el, {
+      fontSize: font,
+      lineHeight: linePx > 0 && isFinite(linePx) ? linePx : 0
+    });
+  }
+
+  function applyTo(el) {
+    var base = elements.get(el);
+    if (!base) return;
+    el.style.setProperty('font-size', (base.fontSize * scale).toFixed(2) + 'px', 'important');
+    if (base.lineHeight) {
+      el.style.setProperty('line-height', (base.lineHeight * scale).toFixed(2) + 'px', 'important');
+    }
+  }
+
+  function scan(root) {
+    if (!root) return;
+    if (root.nodeType === 1) {
+      remember(root);
+      applyTo(root);
+    }
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
+    var el;
+    while ((el = walker.nextNode())) {
+      remember(el);
+      applyTo(el);
+    }
+  }
+
+  function applyScale() {
+    document.documentElement.style.setProperty('--app-pinch-text-scale', String(scale));
+    scan(document.body);
+  }
+
+  function startPinch(e) {
+    if (!mobile.matches || !e.touches || e.touches.length !== 2) {
+      if (!e.touches || e.touches.length < 2) gesture = null;
+      return;
+    }
+    if (isPhotoViewer(e.target)) {
+      gesture = null;
+      return;
+    }
+    var d = distance(e.touches[0], e.touches[1]);
+    if (d < 20) return;
+    gesture = { startDistance: d, startScale: scale };
+  }
+
+  function movePinch(e) {
+    if (!gesture || !e.touches || e.touches.length !== 2) return;
+    if (isPhotoViewer(e.target)) return;
+
+    // Prevent the browser from zooming the whole viewport; only text is scaled.
+    if (e.cancelable) e.preventDefault();
+    var d = distance(e.touches[0], e.touches[1]);
+    var next = gesture.startScale * (d / gesture.startDistance);
+    next = Math.max(MIN_SCALE, Math.min(MAX_SCALE, next));
+    if (Math.abs(next - scale) >= 0.015) {
+      scale = next;
+      applyScale();
+    }
+  }
+
+  function endPinch(e) {
+    if (!e.touches || e.touches.length < 2) gesture = null;
+  }
+
+  // Capture the original text metrics before any scaling is applied.
+  function initialize() {
+    if (!document.body) return;
+    scan(document.body);
+
+    // Keep text scaling active for content created later by the app.
+    var observer = new MutationObserver(function (records) {
+      records.forEach(function (record) {
+        record.addedNodes.forEach(function (node) {
+          if (node.nodeType === 1) scan(node);
+        });
+      });
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+
+    // One-finger scrolling remains available; pinch is handled by this script.
+    document.addEventListener('touchstart', startPinch, { capture: true, passive: true });
+    document.addEventListener('touchmove', movePinch, { capture: true, passive: false });
+    document.addEventListener('touchend', endPinch, { capture: true, passive: true });
+    document.addEventListener('touchcancel', endPinch, { capture: true, passive: true });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initialize, { once: true });
+  } else {
+    initialize();
+  }
+})();
+</script>
+
+</body>
+</html>
