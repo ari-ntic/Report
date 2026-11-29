@@ -7,7 +7,7 @@
     <script src="auth.js?v=30"></script>
   <script src="rpc.js?v=5"></script>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <script id="dev-direct-route-cover">
 (function(){
   var initial=new URLSearchParams(location.search).get('view');
@@ -656,7 +656,7 @@
 .report-author-desktop{display:block;margin-top:1px;font-size:10px;line-height:1.2;color:#64748b;overflow-wrap:anywhere}.report-author-mobile{display:none}.summary-report-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:6px}.report-context-menu{position:fixed;z-index:12050;min-width:160px;padding:6px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;box-shadow:0 8px 28px #0f172a30;display:grid;gap:4px}.report-context-menu button{font:inherit;text-align:left;padding:10px 12px;min-height:42px;border:0;border-radius:5px;background:#fff;color:#0f172a;cursor:pointer}.report-context-menu button:hover,.report-context-menu button:focus-visible{background:#eff6ff}.activity-item-author{display:block;margin-top:2px;color:#64748b;font-size:10px;line-height:1.2}.attention-item-date .attention-author{display:block;color:#64748b;font-size:10px;line-height:1.2;margin-top:1px}
 @media(max-width:900px){.report-author-desktop{display:none}.report-author-mobile{display:inline-block;color:#64748b;font-size:10px;line-height:1.2;overflow-wrap:anywhere}.reports-row-actions,.summary-report-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;margin-top:6px}.reports-row-actions .reports-row-menu,.summary-report-actions .reports-row-menu{flex:0 0 auto;margin-left:auto}}
 </style>
-<style>.activity-item-author{display:inline!important;margin:0 0 0 5px!important;font-size:9px!important;line-height:1.2;color:#64748b}.attention-item-date .attention-author{display:inline!important;margin:0 0 0 5px!important;font-size:9px!important;line-height:1.2;color:#64748b}.report-author-desktop,.report-author-mobile{font-size:9px!important;line-height:1.15;margin-top:0!important}.photo-author{display:block!important;margin-top:0!important;font-size:9px!important;line-height:1.1!important};margin-left:4px;font-size:1em;vertical-align:baseline}</style><script id="dev-mobile-report-editor-viewport-active">(function(){var o=document.getElementById('packageManagerOverlay');if(!o)return;var v=window.visualViewport;function sync(){if(!matchMedia('(max-width:600px)').matches||o.hidden){o.style.removeProperty('--report-editor-vh');o.style.removeProperty('--report-editor-top');return;}o.style.setProperty('--report-editor-vh',Math.max(0,v?v.height:innerHeight)+'px');o.style.setProperty('--report-editor-top',Math.max(0,v?v.offsetTop:0)+'px');}if(v){v.addEventListener('resize',sync);v.addEventListener('scroll',sync);}addEventListener('resize',sync);new MutationObserver(sync).observe(o,{attributes:true,attributeFilter:['hidden']});o.addEventListener('focusin',function(e){var t=e.target;if(matchMedia('(max-width:600px)').matches&&t.matches('input,textarea,select'))setTimeout(function(){t.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});},120);});sync();})();</script></body></html>
+<style>.activity-item-author{display:inline!important;margin:0 0 0 5px!important;font-size:9px!important;line-height:1.2;color:#64748b}.attention-item-date .attention-author{display:inline!important;margin:0 0 0 5px!important;font-size:9px!important;line-height:1.2;color:#64748b}.report-author-desktop,.report-author-mobile{font-size:9px!important;line-height:1.15;margin-top:0!important}.photo-author{display:block!important;margin-top:0!important;font-size:9px!important;line-height:1.1!important};margin-left:4px;font-size:1em;vertical-align:baseline}</style><script id="dev-mobile-report-editor-viewport-active">(function(){var o=document.getElementById('packageManagerOverlay');if(!o)return;var v=window.visualViewport;function sync(){if(!matchMedia('(max-width:600px)').matches||o.hidden){o.style.removeProperty('--report-editor-vh');o.style.removeProperty('--report-editor-top');return;}o.style.setProperty('--report-editor-vh',Math.max(0,v?v.height:innerHeight)+'px');o.style.setProperty('--report-editor-top',Math.max(0,v?v.offsetTop:0)+'px');}if(v){v.addEventListener('resize',sync);v.addEventListener('scroll',sync);}addEventListener('resize',sync);new MutationObserver(sync).observe(o,{attributes:true,attributeFilter:['hidden']});o.addEventListener('focusin',function(e){var t=e.target;if(matchMedia('(max-width:600px)').matches&&t.matches('input,textarea,select'))setTimeout(function(){t.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});},120);});sync();})();</script>
 
 
 
@@ -1192,7 +1192,7 @@ html:has(#reportLogin:not([hidden]))::-webkit-scrollbar,body:has(#reportLogin:no
 html:has(#reportLogin:not([hidden])),body:has(#reportLogin:not([hidden])){overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior-y:auto!important;touch-action:pan-y!important}
 #reportLogin{touch-action:pan-y!important;overscroll-behavior-y:auto!important}
 </style>
-</body>
+
 
 
 <style id="dev-editor-textarea-scroll-handoff">
@@ -2169,143 +2169,227 @@ body { background-color:#eff6ff !important; }
 </script>
 
 
-<script id="app-mobile-pinch-text-zoom">
+<script id="app-pinch-text-zoom-v2">
 (function () {
   'use strict';
-  if (window.__appPinchTextZoomInstalled) return;
-  window.__appPinchTextZoomInstalled = true;
+  if (window.__appPinchTextZoomV2) return;
+  window.__appPinchTextZoomV2 = true;
 
-  var MIN_SCALE = 0.75;
-  var MAX_SCALE = 2.00;
+  var MIN_SCALE = 0.80;
+  var MAX_SCALE = 1.80;
   var scale = 1;
-  var gesture = null;
-  var elements = new WeakMap();
-  var textTags = new Set([
-    'A','ABBR','B','BUTTON','CAPTION','DD','DT','EM','H1','H2','H3','H4','H5','H6',
-    'I','LABEL','LI','OPTION','P','SMALL','SPAN','STRONG','SUMMARY','TD','TH',
-    'INPUT','TEXTAREA','SELECT'
+  var pinch = null;
+  var fontRecords = new WeakMap();
+  var SCALEABLE_TAGS = new Set([
+    'A','ABBR','B','BUTTON','CAPTION','DD','DT','EM',
+    'H1','H2','H3','H4','H5','H6','I','LABEL','LI',
+    'OPTION','P','SMALL','SPAN','STRONG','SUMMARY',
+    'TD','TH','INPUT','TEXTAREA','SELECT'
   ]);
-  var ignoredTags = new Set([
-    'SCRIPT','STYLE','NOSCRIPT','SVG','PATH','IMG','VIDEO','AUDIO','CANVAS'
+  var SKIP_TAGS = new Set([
+    'SCRIPT','STYLE','NOSCRIPT','SVG','PATH','IMG',
+    'VIDEO','AUDIO','CANVAS'
   ]);
-  var mobile = window.matchMedia('(max-width: 1000px), (pointer: coarse)');
 
-  function distance(a, b) {
-    var x = a.clientX - b.clientX;
-    var y = a.clientY - b.clientY;
-    return Math.sqrt(x * x + y * y);
+  function inPhotoViewer(target) {
+    return !!(target && target.closest && target.closest('#photoViewerOverlay'));
   }
 
-  function isPhotoViewer(target) {
-    return !!(target && target.closest &&
-      target.closest('#photoImgBox, #photoViewerOverlay, .photo-viewer-frame'));
-  }
-
-  function hasText(el) {
-    if (textTags.has(el.tagName)) return true;
-    for (var n = el.firstChild; n; n = n.nextSibling) {
-      if (n.nodeType === 3 && n.nodeValue.trim()) return true;
+  function hasOwnText(el) {
+    for (var node = el.firstChild; node; node = node.nextSibling) {
+      if (node.nodeType === 3 && node.nodeValue && node.nodeValue.trim()) return true;
     }
     return false;
   }
 
-  function remember(el) {
-    if (!el || el.nodeType !== 1 || ignoredTags.has(el.tagName) || !hasText(el)) return;
-    if (elements.has(el)) return;
+  function shouldScale(el) {
+    if (!el || el.nodeType !== 1 || SKIP_TAGS.has(el.tagName)) return false;
+    return SCALEABLE_TAGS.has(el.tagName) || hasOwnText(el);
+  }
 
-    var style = window.getComputedStyle(el);
-    var font = parseFloat(style.fontSize);
-    if (!font || !isFinite(font)) return;
+  function rememberFont(el) {
+    if (!shouldScale(el) || fontRecords.has(el)) return;
 
-    var line = style.lineHeight;
-    var linePx = (line && line !== 'normal') ? parseFloat(line) : 0;
-    elements.set(el, {
-      fontSize: font,
-      lineHeight: linePx > 0 && isFinite(linePx) ? linePx : 0
+    var computed = window.getComputedStyle(el);
+    var currentFont = parseFloat(computed.fontSize);
+    if (!currentFont || !isFinite(currentFont)) return;
+
+    var currentLine = computed.lineHeight;
+    var linePx = (currentLine && currentLine !== 'normal') ? parseFloat(currentLine) : 0;
+
+    // For content inserted after zoom has started, undo inherited scaling only.
+    var parent = el.parentElement;
+    if (scale !== 1 && parent && fontRecords.has(parent)) {
+      var parentCurrent = parseFloat(window.getComputedStyle(parent).fontSize);
+      if (parentCurrent && Math.abs(currentFont - parentCurrent) < 0.75) {
+        currentFont = currentFont / scale;
+        if (linePx) linePx = linePx / scale;
+      }
+    }
+
+    fontRecords.set(el, {
+      fontSize: currentFont,
+      lineHeight: linePx > 0 && isFinite(linePx) ? linePx : 0,
+      inlineFontSize: el.style.getPropertyValue('font-size'),
+      inlineFontPriority: el.style.getPropertyPriority('font-size'),
+      inlineLineHeight: el.style.getPropertyValue('line-height'),
+      inlineLinePriority: el.style.getPropertyPriority('line-height')
     });
   }
 
-  function applyTo(el) {
-    var base = elements.get(el);
-    if (!base) return;
-    el.style.setProperty('font-size', (base.fontSize * scale).toFixed(2) + 'px', 'important');
-    if (base.lineHeight) {
-      el.style.setProperty('line-height', (base.lineHeight * scale).toFixed(2) + 'px', 'important');
+  function applyFont(el) {
+    var record = fontRecords.get(el);
+    if (!record) return;
+
+    if (Math.abs(scale - 1) < 0.001) {
+      if (record.inlineFontSize) {
+        el.style.setProperty('font-size', record.inlineFontSize, record.inlineFontPriority);
+      } else {
+        el.style.removeProperty('font-size');
+      }
+      if (record.inlineLineHeight) {
+        el.style.setProperty('line-height', record.inlineLineHeight, record.inlineLinePriority);
+      } else {
+        el.style.removeProperty('line-height');
+      }
+      return;
+    }
+
+    el.style.setProperty(
+      'font-size',
+      (record.fontSize * scale).toFixed(2) + 'px',
+      'important'
+    );
+    if (record.lineHeight) {
+      el.style.setProperty(
+        'line-height',
+        (record.lineHeight * scale).toFixed(2) + 'px',
+        'important'
+      );
+    } else if (record.inlineLineHeight) {
+      el.style.setProperty('line-height', record.inlineLineHeight, record.inlineLinePriority);
+    } else {
+      el.style.removeProperty('line-height');
     }
   }
 
-  function scan(root) {
+  function visit(root) {
     if (!root) return;
     if (root.nodeType === 1) {
-      remember(root);
-      applyTo(root);
+      rememberFont(root);
+      applyFont(root);
     }
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT);
     var el;
     while ((el = walker.nextNode())) {
-      remember(el);
-      applyTo(el);
+      rememberFont(el);
+      applyFont(el);
     }
   }
 
   function applyScale() {
     document.documentElement.style.setProperty('--app-pinch-text-scale', String(scale));
-    scan(document.body);
+    visit(document.body);
+    document.dispatchEvent(new CustomEvent('apptextzoomchange', {
+      detail: { scale: scale }
+    }));
   }
 
-  function startPinch(e) {
-    if (!mobile.matches || !e.touches || e.touches.length !== 2) {
-      if (!e.touches || e.touches.length < 2) gesture = null;
-      return;
-    }
-    if (isPhotoViewer(e.target)) {
-      gesture = null;
-      return;
-    }
-    var d = distance(e.touches[0], e.touches[1]);
-    if (d < 20) return;
-    gesture = { startDistance: d, startScale: scale };
+  function touchDistance(t1, t2) {
+    var dx = t1.clientX - t2.clientX;
+    var dy = t1.clientY - t2.clientY;
+    return Math.sqrt(dx * dx + dy * dy);
   }
 
-  function movePinch(e) {
-    if (!gesture || !e.touches || e.touches.length !== 2) return;
-    if (isPhotoViewer(e.target)) return;
+  function onTouchStart(event) {
+    if (!event.touches || event.touches.length !== 2) {
+      if (!event.touches || event.touches.length < 2) pinch = null;
+      return;
+    }
 
-    // Prevent the browser from zooming the whole viewport; only text is scaled.
-    if (e.cancelable) e.preventDefault();
-    var d = distance(e.touches[0], e.touches[1]);
-    var next = gesture.startScale * (d / gesture.startDistance);
-    next = Math.max(MIN_SCALE, Math.min(MAX_SCALE, next));
-    if (Math.abs(next - scale) >= 0.015) {
-      scale = next;
+    // Leave the photo viewer's own interaction untouched.
+    if (inPhotoViewer(event.target)) {
+      pinch = null;
+      return;
+    }
+
+    var initialDistance = touchDistance(event.touches[0], event.touches[1]);
+    if (initialDistance < 24) return;
+
+    pinch = {
+      startDistance: initialDistance,
+      startScale: scale
+    };
+  }
+
+  function onTouchMove(event) {
+    if (!pinch || !event.touches || event.touches.length !== 2) return;
+    if (inPhotoViewer(event.target)) return;
+
+    // Must run non-passively: prevent browser viewport zoom and keep the page width fixed.
+    if (event.cancelable) event.preventDefault();
+    event.stopImmediatePropagation();
+
+    var currentDistance = touchDistance(event.touches[0], event.touches[1]);
+    var nextScale = pinch.startScale * (currentDistance / pinch.startDistance);
+    nextScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, nextScale));
+
+    if (Math.abs(nextScale - scale) >= 0.008) {
+      scale = nextScale;
       applyScale();
     }
   }
 
-  function endPinch(e) {
-    if (!e.touches || e.touches.length < 2) gesture = null;
+  function onTouchEnd(event) {
+    if (!event.touches || event.touches.length < 2) pinch = null;
   }
 
-  // Capture the original text metrics before any scaling is applied.
+  function preventSafariGesture(event) {
+    if (inPhotoViewer(event.target)) return;
+    if (event.cancelable) event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+
   function initialize() {
     if (!document.body) return;
-    scan(document.body);
 
-    // Keep text scaling active for content created later by the app.
+    // Cache the original computed text sizes before any pinch changes them.
+    visit(document.body);
+
+    // Observe content added by app actions (new rows, cards, modal contents, etc.).
     var observer = new MutationObserver(function (records) {
       records.forEach(function (record) {
         record.addedNodes.forEach(function (node) {
-          if (node.nodeType === 1) scan(node);
+          if (node.nodeType === 1) visit(node);
         });
       });
     });
     observer.observe(document.body, { childList: true, subtree: true });
 
-    // One-finger scrolling remains available; pinch is handled by this script.
-    document.addEventListener('touchstart', startPinch, { capture: true, passive: true });
-    document.addEventListener('touchmove', movePinch, { capture: true, passive: false });
-    document.addEventListener('touchend', endPinch, { capture: true, passive: true });
-    document.addEventListener('touchcancel', endPinch, { capture: true, passive: true });
+    // Capture on document before the existing window-level one-finger scroll handlers.
+    document.addEventListener('touchstart', onTouchStart, {
+      capture: true, passive: true
+    });
+    document.addEventListener('touchmove', onTouchMove, {
+      capture: true, passive: false
+    });
+    document.addEventListener('touchend', onTouchEnd, {
+      capture: true, passive: true
+    });
+    document.addEventListener('touchcancel', onTouchEnd, {
+      capture: true, passive: true
+    });
+
+    // Safari has a separate gesture event path for page pinch zoom.
+    document.addEventListener('gesturestart', preventSafariGesture, {
+      capture: true, passive: false
+    });
+    document.addEventListener('gesturechange', preventSafariGesture, {
+      capture: true, passive: false
+    });
+    document.addEventListener('gestureend', preventSafariGesture, {
+      capture: true, passive: false
+    });
   }
 
   if (document.readyState === 'loading') {

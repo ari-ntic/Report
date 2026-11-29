@@ -2270,27 +2270,57 @@ input[type="checkbox"], input[type="file"], select, button:not(:disabled), a[hre
   .content-author{display:block;margin-top:4px;color:#64748b;font-size:11px;line-height:1.35;font-weight:400}.photo-thumb-author{display:block;color:#64748b;font-size:10px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.photo-author{font-size:11px}
 
 
-/* Pinch-to-resize text on phones. The page itself stays at the device width. */
+/* Pinch gesture is reserved for text-size adjustment on mobile.
+   One-finger native scrolling remains enabled. */
 @media (max-width: 1000px), (pointer: coarse) {
   html, body {
+    width: 100%;
     max-width: 100%;
     overflow-x: hidden;
-  }
-  /* Keep ordinary one-finger scrolling; the two-finger gesture is handled by JS. */
-  html, body {
     touch-action: pan-x pan-y;
   }
-  .container, .app-layout, .app-layout > *,
-  .col-left, .col-center, .col-right, .col-bottom-reports {
+
+  /* Prevent enlarged text from forcing the mobile grid/panels wider. */
+  .app-layout,
+  .app-layout > *,
+  .container,
+  .col-left,
+  .col-center,
+  .col-right,
+  .col-bottom-reports {
+    box-sizing: border-box;
     min-width: 0;
     max-width: 100%;
   }
-  .app-layout { width: 100%; }
-  .container, .app-layout, .app-layout > *,
-  .side-panel-title, .attention-item, .activity-item,
-  .photo-thumb-caption, .gallery-photo-caption {
-    overflow-wrap: anywhere;
+
+  .app-layout {
+    width: 100%;
   }
-  img, video, canvas { max-width: 100%; }
+
+  /* Wrap long text rather than expanding a panel beyond the phone viewport. */
+  .app-layout p,
+  .app-layout label,
+  .app-layout .side-panel-title,
+  .app-layout .attention-item,
+  .app-layout .activity-item,
+  .app-layout .report-card,
+  .app-layout .photo-thumb-caption,
+  .app-layout .gallery-photo-caption,
+  .app-layout .content-author {
+    overflow-wrap: anywhere;
+    word-break: normal;
+    min-width: 0;
+  }
+
+  /* Keep intentionally scrollable tables/panel bodies usable. */
+  .table-wrapper {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  img, video, canvas {
+    max-width: 100%;
+  }
 }
 
