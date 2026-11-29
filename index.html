@@ -2169,17 +2169,20 @@ body { background-color:#eff6ff !important; }
 </script>
 
 
-<script id="app-pinch-text-zoom-v2">
+<script id="app-pinch-text-zoom-v3">
 (function () {
   'use strict';
-  if (window.__appPinchTextZoomV2) return;
-  window.__appPinchTextZoomV2 = true;
+  if (window.__appPinchTextZoomV3) return;
+  window.__appPinchTextZoomV3 = true;
 
   var MIN_SCALE = 0.80;
   var MAX_SCALE = 1.80;
   var scale = 1;
   var pinch = null;
   var fontRecords = new WeakMap();
+  var pendingAnchor = null;
+  var restoreFrame = 0;
+
   var SCALEABLE_TAGS = new Set([
     'A','ABBR','B','BUTTON','CAPTION','DD','DT','EM',
     'H1','H2','H3','H4','H5','H6','I','LABEL','LI',
@@ -2192,7 +2195,9 @@ body { background-color:#eff6ff !important; }
   ]);
 
   function inPhotoViewer(target) {
-    return !!(target && target.closest && target.closest('#photoViewerOverlay'));
+    return !!(target && target.closest && target.closest(
+      '#photoViewerOverlay, #photoImgBox, .photo-viewer-frame'
+    ));
   }
 
   function hasOwnText(el) {
@@ -2217,7 +2222,7 @@ body { background-color:#eff6ff !important; }
     var currentLine = computed.lineHeight;
     var linePx = (currentLine && currentLine !== 'normal') ? parseFloat(currentLine) : 0;
 
-    // For content inserted after zoom has started, undo inherited scaling only.
+    // New elements may inherit a parent font that is already scaled.
     var parent = el.parentElement;
     if (scale !== 1 && parent && fontRecords.has(parent)) {
       var parentCurrent = parseFloat(window.getComputedStyle(parent).fontSize);
@@ -2255,17 +2260,9 @@ body { background-color:#eff6ff !important; }
       return;
     }
 
-    el.style.setProperty(
-      'font-size',
-      (record.fontSize * scale).toFixed(2) + 'px',
-      'important'
-    );
+    el.style.setProperty('font-size', (record.fontSize * scale).toFixed(2) + 'px', 'important');
     if (record.lineHeight) {
-      el.style.setProperty(
-        'line-height',
-        (record.lineHeight * scale).toFixed(2) + 'px',
-        'important'
-      );
+      el.style.setProperty('line-height', (record.lineHeight * scale).toFixed(2) + 'px', 'important');
     } else if (record.inlineLineHeight) {
       el.style.setProperty('line-height', record.inlineLineHeight, record.inlineLinePriority);
     } else {
@@ -2287,12 +2284,71 @@ body { background-color:#eff6ff !important; }
     }
   }
 
-  function applyScale() {
+  function getScrollParent(el) {
+    var node = el;
+    while (node && node !== document.body && node !== document.documentElement) {
+      var style = window.getComputedStyle(node);
+      var oy = style.overflowY;
+      if ((oy === 'auto' || oy === 'scroll' || oy === 'overlay') &&
+          node.scrollHeight > node.clientHeight + 1) {
+        return node;
+      }
+      node = node.parentElement;
+    }
+    return null; // The document itself is the scroll container.
+  }
+
+  // Preserve the exact content point beneath the pinch midpoint after text reflows.
+  function captureAnchor(x, y) {
+    var el = document.elementFromPoint(x, y);
+    if (!el || inPhotoViewer(el)) return null;
+    var parent = getScrollParent(el);
+    return {
+      element: el,
+      parent: parent,
+      x: x,
+      y: y,
+      beforeTop: el.getBoundingClientRect().top,
+      beforeLeft: el.getBoundingClientRect().left,
+      scrollTop: parent ? parent.scrollTop : (window.scrollY || document.documentElement.scrollTop || 0),
+      scrollLeft: parent ? parent.scrollLeft : (window.scrollX || document.documentElement.scrollLeft || 0)
+    };
+  }
+
+  function restoreAnchor(anchor) {
+    if (!anchor || !anchor.element || !anchor.element.isConnected) return;
+    var rect = anchor.element.getBoundingClientRect();
+    var dy = rect.top - anchor.beforeTop;
+    var dx = rect.left - anchor.beforeLeft;
+    if (Math.abs(dy) < 0.5 && Math.abs(dx) < 0.5) return;
+
+    if (anchor.parent && anchor.parent.isConnected) {
+      anchor.parent.scrollTop = anchor.scrollTop + dy;
+      anchor.parent.scrollLeft = anchor.scrollLeft + dx;
+    } else {
+      window.scrollTo(anchor.scrollLeft + dx, anchor.scrollTop + dy);
+    }
+  }
+
+  function scheduleAnchorRestore(anchor) {
+    if (!anchor) return;
+    pendingAnchor = anchor;
+    if (restoreFrame) return;
+    restoreFrame = requestAnimationFrame(function () {
+      restoreFrame = 0;
+      var current = pendingAnchor;
+      pendingAnchor = null;
+      restoreAnchor(current);
+    });
+  }
+
+  function applyScale(anchor) {
     document.documentElement.style.setProperty('--app-pinch-text-scale', String(scale));
     visit(document.body);
     document.dispatchEvent(new CustomEvent('apptextzoomchange', {
       detail: { scale: scale }
     }));
+    scheduleAnchorRestore(anchor);
   }
 
   function touchDistance(t1, t2) {
@@ -2301,13 +2357,18 @@ body { background-color:#eff6ff !important; }
     return Math.sqrt(dx * dx + dy * dy);
   }
 
+  function touchMidpoint(t1, t2) {
+    return {
+      x: (t1.clientX + t2.clientX) / 2,
+      y: (t1.clientY + t2.clientY) / 2
+    };
+  }
+
   function onTouchStart(event) {
     if (!event.touches || event.touches.length !== 2) {
       if (!event.touches || event.touches.length < 2) pinch = null;
       return;
     }
-
-    // Leave the photo viewer's own interaction untouched.
     if (inPhotoViewer(event.target)) {
       pinch = null;
       return;
@@ -2315,10 +2376,13 @@ body { background-color:#eff6ff !important; }
 
     var initialDistance = touchDistance(event.touches[0], event.touches[1]);
     if (initialDistance < 24) return;
+    var mid = touchMidpoint(event.touches[0], event.touches[1]);
 
     pinch = {
       startDistance: initialDistance,
-      startScale: scale
+      startScale: scale,
+      midpointX: mid.x,
+      midpointY: mid.y
     };
   }
 
@@ -2326,17 +2390,18 @@ body { background-color:#eff6ff !important; }
     if (!pinch || !event.touches || event.touches.length !== 2) return;
     if (inPhotoViewer(event.target)) return;
 
-    // Must run non-passively: prevent browser viewport zoom and keep the page width fixed.
     if (event.cancelable) event.preventDefault();
     event.stopImmediatePropagation();
 
+    var mid = touchMidpoint(event.touches[0], event.touches[1]);
+    var anchor = captureAnchor(mid.x, mid.y);
     var currentDistance = touchDistance(event.touches[0], event.touches[1]);
     var nextScale = pinch.startScale * (currentDistance / pinch.startDistance);
     nextScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, nextScale));
 
     if (Math.abs(nextScale - scale) >= 0.008) {
       scale = nextScale;
-      applyScale();
+      applyScale(anchor);
     }
   }
 
@@ -2352,11 +2417,9 @@ body { background-color:#eff6ff !important; }
 
   function initialize() {
     if (!document.body) return;
-
-    // Cache the original computed text sizes before any pinch changes them.
+    document.documentElement.classList.add('app-pinch-text-active');
     visit(document.body);
 
-    // Observe content added by app actions (new rows, cards, modal contents, etc.).
     var observer = new MutationObserver(function (records) {
       records.forEach(function (record) {
         record.addedNodes.forEach(function (node) {
@@ -2366,30 +2429,14 @@ body { background-color:#eff6ff !important; }
     });
     observer.observe(document.body, { childList: true, subtree: true });
 
-    // Capture on document before the existing window-level one-finger scroll handlers.
-    document.addEventListener('touchstart', onTouchStart, {
-      capture: true, passive: true
-    });
-    document.addEventListener('touchmove', onTouchMove, {
-      capture: true, passive: false
-    });
-    document.addEventListener('touchend', onTouchEnd, {
-      capture: true, passive: true
-    });
-    document.addEventListener('touchcancel', onTouchEnd, {
-      capture: true, passive: true
-    });
+    document.addEventListener('touchstart', onTouchStart, { capture: true, passive: true });
+    document.addEventListener('touchmove', onTouchMove, { capture: true, passive: false });
+    document.addEventListener('touchend', onTouchEnd, { capture: true, passive: true });
+    document.addEventListener('touchcancel', onTouchEnd, { capture: true, passive: true });
 
-    // Safari has a separate gesture event path for page pinch zoom.
-    document.addEventListener('gesturestart', preventSafariGesture, {
-      capture: true, passive: false
-    });
-    document.addEventListener('gesturechange', preventSafariGesture, {
-      capture: true, passive: false
-    });
-    document.addEventListener('gestureend', preventSafariGesture, {
-      capture: true, passive: false
-    });
+    document.addEventListener('gesturestart', preventSafariGesture, { capture: true, passive: false });
+    document.addEventListener('gesturechange', preventSafariGesture, { capture: true, passive: false });
+    document.addEventListener('gestureend', preventSafariGesture, { capture: true, passive: false });
   }
 
   if (document.readyState === 'loading') {
