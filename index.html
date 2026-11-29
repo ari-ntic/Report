@@ -2134,7 +2134,7 @@ body { background-color:#eff6ff !important; }
  if(window.__devScrollEdgeHandoffV6)return;window.__devScrollEdgeHandoffV6=true;
  var touchPending=new WeakMap(),wheelState=new WeakMap(),active=null,WHEEL_IDLE=40;
  function scrollable(el){if(!el||el===document.body||el===document.documentElement)return false;var y=getComputedStyle(el).overflowY;return (y==='auto'||y==='scroll'||y==='overlay')&&el.scrollHeight>el.clientHeight+1}
- function inHomePanel(el){return !!(el.closest&&el.closest('#attentionPanel, #activityPanel, #todoPanel'))}
+ function inHomePanel(el){return !!(el.closest&&(el.closest('#attentionPanel, #activityPanel, #todoPanel')||(window.matchMedia('(min-width: 1001px)').matches&&el.closest('#reportsSummaryPanel'))))}
  function innerAt(node){for(var el=node&&node.nodeType===1?node:node&&node.parentElement;el&&el!==document.body&&el!==document.documentElement;el=el.parentElement)if(scrollable(el)&&inHomePanel(el))return el;return null}
  function outerOf(inner){for(var el=inner&&inner.parentElement;el;el=el.parentElement){if(el===document.body||el===document.documentElement||el===document.scrollingElement){var root=document.scrollingElement||document.documentElement;return root.scrollHeight>root.clientHeight+1?root:null}if(scrollable(el))return el}return null}
  function contain(el){if(el)el.style.setProperty('overscroll-behavior-y','contain','important')}
