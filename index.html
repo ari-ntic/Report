@@ -2447,5 +2447,154 @@ body { background-color:#eff6ff !important; }
 })();
 </script>
 
+<style id="dev-todo-and-gallery-match-editor-v1">
+#todoModalOverlay .gallery-modal-box {
+  width: 100%;
+  max-width: 680px !important;
+  box-sizing: border-box !important;
+  padding: 12px !important;
+  gap: 8px !important;
+}
+#todoModalOverlay .gallery-modal-header {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  box-sizing: border-box !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  flex: 0 0 42px !important;
+  margin: 0 !important;
+  padding: 0 40px 6px 8px !important;
+  border-bottom: 1px solid var(--border-color, #e2e8f0) !important;
+}
+#todoModalOverlay .gallery-modal-title {
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+#todoModalOverlay #todoModalCountBadge {
+  position: static !important;
+  transform: none !important;
+  margin-left: auto !important;
+  margin-right: 4px !important;
+  white-space: nowrap !important;
+}
+#todoModalOverlay .gallery-modal-header > .gallery-modal-close-btn,
+#galleryModalOverlay .gallery-modal-header > .gallery-modal-close-btn {
+  position: absolute !important;
+  top: -1px !important;
+  right: -1px !important;
+  left: auto !important;
+  transform: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  width: 32px !important;
+  min-width: 32px !important;
+  max-width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  max-height: 32px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 1px solid #efd1d1 !important;
+  border-radius: 8px !important;
+  background: #fff6f6 !important;
+  color: #a34d4d !important;
+  font-size: 0 !important;
+  line-height: 1 !important;
+  z-index: 2 !important;
+}
+#todoModalOverlay .gallery-modal-header > .gallery-modal-close-btn > *,
+#galleryModalOverlay .gallery-modal-header > .gallery-modal-close-btn > * {
+  display: none !important;
+}
+#todoModalOverlay .gallery-modal-header > .gallery-modal-close-btn::before,
+#galleryModalOverlay .gallery-modal-header > .gallery-modal-close-btn::before {
+  content: "×" !important;
+  display: block !important;
+  font-family: Arial, sans-serif !important;
+  font-size: 24px !important;
+  font-weight: 400 !important;
+  line-height: 1 !important;
+}
+#todoModalOverlay .gallery-modal-header > .gallery-modal-close-btn:hover,
+#galleryModalOverlay .gallery-modal-header > .gallery-modal-close-btn:hover {
+  background: #fee2e2 !important;
+  color: #dc2626 !important;
+  border-color: #fca5a5 !important;
+}
+@media (max-width: 600px) {
+  #todoModalOverlay.gallery-modal-overlay {
+    padding: 0 !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+  }
+  #todoModalOverlay .gallery-modal-box {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100vw !important;
+    max-width: none !important;
+    height: var(--reports-vh, 100dvh) !important;
+    max-height: var(--reports-vh, 100dvh) !important;
+    margin: 0 !important;
+    padding: 1px 16px 12px !important;
+    border-radius: 0 !important;
+  }
+  #todoModalOverlay .gallery-modal-header {
+    height: 34px !important;
+    min-height: 34px !important;
+    flex: 0 0 34px !important;
+    justify-content: center !important;
+    padding: 0 36px 1px !important;
+  }
+  #todoModalOverlay .gallery-modal-title {
+    text-align: center !important;
+    font-size: 16px !important;
+  }
+  #todoModalOverlay #todoModalCountBadge {
+    display: none !important;
+  }
+  #todoModalOverlay .gallery-modal-box > div:nth-child(2) {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    padding-top: 8px !important;
+  }
+  #todoModalOverlay #todoModalListItems {
+    max-height: none !important;
+    flex: 1 1 auto !important;
+  }
+  #todoModalOverlay .gallery-modal-header > .gallery-modal-close-btn {
+    top: 1.5px !important;
+    right: -13.5px !important;
+    width: 30px !important;
+    min-width: 30px !important;
+    max-width: 30px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    max-height: 30px !important;
+  }
+  #galleryModalOverlay .gallery-modal-header {
+    position: relative !important;
+    padding-right: 36px !important;
+  }
+  #galleryModalOverlay .gallery-modal-header > .gallery-modal-close-btn {
+    top: 50% !important;
+    right: 0 !important;
+    transform: translateY(-50%) !important;
+    width: 30px !important;
+    min-width: 30px !important;
+    max-width: 30px !important;
+    height: 30px !important;
+    min-height: 30px !important;
+    max-height: 30px !important;
+  }
+}
+</style>
 </body>
 </html>
