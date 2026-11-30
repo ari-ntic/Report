@@ -1740,10 +1740,11 @@ body { background-color:#eff6ff !important; }
 </style>
 
 <style id="dev-editor-close-equal-edge-spacing-v1">
-/* Center the close button in the strip between dialog top and header rule; match its right gap to the top gap. */
+/* Desktop: tombol close Editor Laporan */
 @media (min-width:601px) {
   #packageManagerOverlay .package-dialog-head.gallery-modal-header > .gallery-modal-close-btn { top:-1px !important; right:-1px !important; transform:none !important; }
 }
+
 @media (max-width:600px) {
   /* 1. Tombol Exit Editor Laporan (Acuan Utama) */
   #packageManagerOverlay .package-dialog-head.gallery-modal-header > .gallery-modal-close-btn {
@@ -1760,14 +1761,16 @@ body { background-color:#eff6ff !important; }
     font-size:28px !important;
   }
 
-  /* 2. Kerangka Layar Penuh HP — Disalin 100% dari #packageManagerOverlay .package-dialog */
+  /* 2. Kerangka Layar Penuh HP untuk Galeri & To-Do List (Identik dengan Editor Laporan) */
   #galleryModalOverlay.gallery-modal-overlay,
   #todoModalOverlay.gallery-modal-overlay {
     position:fixed !important;
-    inset:var(--reports-top,0px) 0 auto !important;
+    inset:0 !important;
     width:100vw !important;
     height:var(--reports-vh,100dvh) !important;
+    max-height:var(--reports-vh,100dvh) !important;
     padding:0 !important;
+    margin:0 !important;
     align-items:stretch !important;
     justify-content:stretch !important;
     overflow:hidden !important;
@@ -1779,8 +1782,8 @@ body { background-color:#eff6ff !important; }
     flex-direction:column !important;
     width:100% !important;
     max-width:none !important;
-    height:var(--reports-vh,100dvh) !important;
-    max-height:var(--reports-vh,100dvh) !important;
+    height:100% !important;
+    max-height:100% !important;
     min-height:0 !important;
     margin:0 !important;
     padding:1px 16px 6px !important;
@@ -1788,11 +1791,11 @@ body { background-color:#eff6ff !important; }
     border:0 !important;
     border-radius:0 !important;
     box-shadow:none !important;
-    overflow:hidden !important;
     box-sizing:border-box !important;
+    overflow:hidden !important;
   }
 
-  /* 3. Header Galeri & To-Do List — Disalin 100% dari #packageManagerOverlay .package-dialog-head.gallery-modal-header */
+  /* 3. Header Galeri & To-Do List: 100% Identik dengan Editor Laporan */
   #galleryModalOverlay .gallery-modal-header,
   #todoModalOverlay .gallery-modal-header {
     position:relative !important;
@@ -1814,7 +1817,7 @@ body { background-color:#eff6ff !important; }
     overflow:visible !important;
   }
 
-  /* 4. Judul Modal: Rata Kiri, Ukuran (16px), Ketebalan (700), & Warna (#1e40af) Persis Editor Laporan */
+  /* 4. Judul Modal: Rata Kiri, Ukuran (16px), Ketebalan (700), & Warna (#1e40af) sama dengan Editor Laporan */
   #galleryModalOverlay .gallery-modal-header > .gallery-modal-title,
   #todoModalOverlay .gallery-modal-header > .gallery-modal-title {
     position:static !important;
@@ -1824,6 +1827,7 @@ body { background-color:#eff6ff !important; }
     margin:0 !important;
     padding:0 !important;
     text-align:left !important;
+    font-family:inherit !important;
     font-size:16px !important;
     font-weight:700 !important;
     color:#1e40af !important;
@@ -1834,7 +1838,7 @@ body { background-color:#eff6ff !important; }
     transform:none !important;
   }
 
-  /* 5. Indikator Halaman (Galeri) & Jumlah Tugas (To-Do) Pas di Tengah (50%) */
+  /* 5. Indikator Halaman (Galeri) & Jumlah Tugas (To-Do) Pas di Tengah Layar (50%) */
   #galleryModalOverlay .gallery-modal-header > #galleryPagination,
   #todoModalOverlay .gallery-modal-header > #todoModalCountBadge {
     position:absolute !important;
@@ -1851,6 +1855,8 @@ body { background-color:#eff6ff !important; }
   #todoModalOverlay .gallery-modal-header > #todoModalCountBadge {
     display:inline-block !important;
     font-size:11px !important;
+    font-weight:600 !important;
+    color:#2563eb !important;
   }
   #galleryModalOverlay .gallery-modal-header .photo-page-btn {
     min-height:24px !important;
@@ -1860,23 +1866,6 @@ body { background-color:#eff6ff !important; }
   }
   #galleryModalOverlay .gallery-modal-header .photo-page-indicator {
     font-size:11px !important;
-  }
-
-  /* Area isi Galeri & To-Do List mengikuti sisa tinggi layar */
-  #galleryModalOverlay #galleryModalGrid {
-    flex:1 1 auto !important;
-    min-height:0 !important;
-    margin-top:8px !important;
-  }
-  #todoModalOverlay .gallery-modal-box > div:nth-child(2) {
-    flex:1 1 auto !important;
-    min-height:0 !important;
-    padding-top:8px !important;
-    overflow-y:auto !important;
-  }
-  #todoModalOverlay #todoModalListItems {
-    max-height:none !important;
-    flex:1 1 auto !important;
   }
 
   /* 6. Tombol Exit Galeri & To-Do List Identik dengan Editor Laporan */
@@ -1926,9 +1915,27 @@ body { background-color:#eff6ff !important; }
     color:#dc2626 !important;
     border-color:#fca5a5 !important;
   }
+
+  /* 7. Area Konten di Bawah Garis Header */
+  #galleryModalOverlay #galleryModalGrid {
+    flex:1 1 auto !important;
+    min-height:0 !important;
+    margin-top:8px !important;
+  }
+  #todoModalOverlay .gallery-modal-box > div:nth-child(2) {
+    flex:1 1 auto !important;
+    min-height:0 !important;
+    padding-top:8px !important;
+    overflow-y:auto !important;
+  }
+  #todoModalOverlay #todoModalListItems {
+    max-height:none !important;
+    flex:1 1 auto !important;
+  }
 }
 </style>
 
+  
   <style id="dev-near-white-blue-panels-v3">
     #attentionPanel .attention-item, #activityPanel .activity-item,
 #reportsSummaryPanel .table-wrapper { background-color:#f8fbff !important; border-color:#e8f1fc !important; }
@@ -2222,15 +2229,12 @@ body { background-color:#eff6ff !important; }
   #reportsModalOverlay .gallery-modal-header #countBadge { grid-column: 1 !important; justify-self: center !important; }
 }
 </style>
+
 <style id="dev-todo-count-center">
 #todoModalOverlay .gallery-modal-header { position: relative; }
 #todoModalCountBadge { position: absolute; left: 50%; transform: translateX(-50%); text-align: center; white-space: nowrap; }
-@media (max-width: 560px) {
-  #todoModalOverlay .gallery-modal-header { display: grid; padding-right: 0 !important; row-gap: 4px; }
-  #todoModalOverlay .gallery-modal-title { padding-right: 48px; }
-  #todoModalCountBadge { position: static; transform: none; justify-self: center; white-space: normal; }
-}
 </style>
+  
 <style id="dev-desktop-summary-height">
 #reportsSummaryPanel #summaryTableBody .summary-loading-row {
   display: grid !important;
@@ -2584,6 +2588,43 @@ body { background-color:#eff6ff !important; }
 </script>
 
 
-
+<script id="dev-sync-gallery-todo-viewport">
+(function () {
+  var ids = ['galleryModalOverlay', 'todoModalOverlay'];
+  var vv = window.visualViewport;
+  function sync() {
+    var mobile = window.matchMedia('(max-width: 600px)').matches;
+    var h = Math.max(0, vv ? vv.height : window.innerHeight);
+    var t = Math.max(0, vv ? vv.offsetTop : 0);
+    ids.forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      if (!mobile) {
+        ['position', 'top', 'right', 'bottom', 'left', 'width', 'height'].forEach(function (p) { el.style.removeProperty(p); });
+        var box = el.querySelector('.gallery-modal-box');
+        if (box) { box.style.removeProperty('height'); box.style.removeProperty('max-height'); }
+        return;
+      }
+      el.style.setProperty('position', 'fixed', 'important');
+      el.style.setProperty('top', t + 'px', 'important');
+      el.style.setProperty('left', '0', 'important');
+      el.style.setProperty('width', '100vw', 'important');
+      el.style.setProperty('height', h + 'px', 'important');
+      var box = el.querySelector('.gallery-modal-box');
+      if (box) {
+        box.style.setProperty('height', h + 'px', 'important');
+        box.style.setProperty('max-height', h + 'px', 'important');
+      }
+    });
+  }
+  if (vv) { vv.addEventListener('resize', sync); vv.addEventListener('scroll', sync); }
+  window.addEventListener('resize', sync);
+  ids.forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) new MutationObserver(sync).observe(el, { attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+  });
+  sync();
+})();
+</script>
 </body>
 </html>
