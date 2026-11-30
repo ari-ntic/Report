@@ -1760,29 +1760,39 @@ body { background-color:#eff6ff !important; }
     font-size:28px !important;
   }
 
-  /* 2. Kerangka Layar Penuh HP untuk Modal Galeri & To-Do List (Identik dengan Editor Laporan) */
+  /* 2. Kerangka Layar Penuh HP — Disalin 100% dari #packageManagerOverlay .package-dialog */
   #galleryModalOverlay.gallery-modal-overlay,
   #todoModalOverlay.gallery-modal-overlay {
+    position:fixed !important;
+    inset:var(--reports-top,0px) 0 auto !important;
+    width:100vw !important;
+    height:var(--reports-vh,100dvh) !important;
     padding:0 !important;
     align-items:stretch !important;
     justify-content:stretch !important;
+    overflow:hidden !important;
+    overscroll-behavior:contain !important;
   }
   #galleryModalOverlay > .gallery-modal-box,
   #todoModalOverlay > .gallery-modal-box {
     display:flex !important;
     flex-direction:column !important;
-    width:100vw !important;
+    width:100% !important;
     max-width:none !important;
     height:var(--reports-vh,100dvh) !important;
     max-height:var(--reports-vh,100dvh) !important;
+    min-height:0 !important;
     margin:0 !important;
     padding:1px 16px 6px !important;
     gap:0 !important;
+    border:0 !important;
     border-radius:0 !important;
+    box-shadow:none !important;
+    overflow:hidden !important;
     box-sizing:border-box !important;
   }
 
-  /* 3. Header Galeri & To-Do List: Tinggi persis 34px mengikuti Editor Laporan */
+  /* 3. Header Galeri & To-Do List — Disalin 100% dari #packageManagerOverlay .package-dialog-head.gallery-modal-header */
   #galleryModalOverlay .gallery-modal-header,
   #todoModalOverlay .gallery-modal-header {
     position:relative !important;
@@ -1797,17 +1807,20 @@ body { background-color:#eff6ff !important; }
     box-sizing:border-box !important;
     margin:0 !important;
     padding:0 36px 1px 0 !important;
+    border-top:0 !important;
+    border-left:0 !important;
+    border-right:0 !important;
     border-bottom:1px solid var(--border-color,#e2e8f0) !important;
     overflow:visible !important;
   }
 
-  /* 4. Judul Modal: Ukuran, ketebalan, dan warna (#1e40af) sama persis dengan Editor Laporan */
+  /* 4. Judul Modal: Rata Kiri, Ukuran (16px), Ketebalan (700), & Warna (#1e40af) Persis Editor Laporan */
   #galleryModalOverlay .gallery-modal-header > .gallery-modal-title,
   #todoModalOverlay .gallery-modal-header > .gallery-modal-title {
     position:static !important;
     display:block !important;
     flex:0 1 auto !important;
-    max-width:36% !important;
+    max-width:34% !important;
     margin:0 !important;
     padding:0 !important;
     text-align:left !important;
@@ -1821,7 +1834,7 @@ body { background-color:#eff6ff !important; }
     transform:none !important;
   }
 
-  /* 5. Indikator Halaman (Galeri) & Jumlah Tugas (To-Do) Pas di Tengah Layar (50%) */
+  /* 5. Indikator Halaman (Galeri) & Jumlah Tugas (To-Do) Pas di Tengah (50%) */
   #galleryModalOverlay .gallery-modal-header > #galleryPagination,
   #todoModalOverlay .gallery-modal-header > #todoModalCountBadge {
     position:absolute !important;
@@ -1829,8 +1842,10 @@ body { background-color:#eff6ff !important; }
     top:50% !important;
     transform:translate(-50%,-50%) !important;
     margin:0 !important;
+    padding:0 !important;
     text-align:center !important;
     white-space:nowrap !important;
+    line-height:1 !important;
     z-index:1 !important;
   }
   #todoModalOverlay .gallery-modal-header > #todoModalCountBadge {
@@ -1847,10 +1862,16 @@ body { background-color:#eff6ff !important; }
     font-size:11px !important;
   }
 
-  /* Area isi To-Do List & Galeri mengikuti sisa tinggi layar */
+  /* Area isi Galeri & To-Do List mengikuti sisa tinggi layar */
+  #galleryModalOverlay #galleryModalGrid {
+    flex:1 1 auto !important;
+    min-height:0 !important;
+    margin-top:8px !important;
+  }
   #todoModalOverlay .gallery-modal-box > div:nth-child(2) {
     flex:1 1 auto !important;
     min-height:0 !important;
+    padding-top:8px !important;
     overflow-y:auto !important;
   }
   #todoModalOverlay #todoModalListItems {
