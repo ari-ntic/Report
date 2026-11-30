@@ -1726,9 +1726,10 @@ body { background-color:#eff6ff !important; }
 }
 
 @media (max-width:600px) {
-  /* 1. KERANGKA LAYAR PENUH HP (Galeri & To-Do List identik dengan Editor Laporan) */
+  /* 1. KERANGKA LAYAR PENUH HP (Galeri, To-Do List, & Semua Laporan) */
   #galleryModalOverlay.gallery-modal-overlay,
-  #todoModalOverlay.gallery-modal-overlay {
+  #todoModalOverlay.gallery-modal-overlay,
+  #reportsModalOverlay.gallery-modal-overlay {
     position:fixed !important;
     inset:0 !important;
     width:100vw !important;
@@ -1742,7 +1743,8 @@ body { background-color:#eff6ff !important; }
     overscroll-behavior:contain !important;
   }
   #galleryModalOverlay > .gallery-modal-box,
-  #todoModalOverlay > .gallery-modal-box {
+  #todoModalOverlay > .gallery-modal-box,
+  #reportsModalOverlay > .gallery-modal-box {
     display:flex !important;
     flex-direction:column !important;
     width:100vw !important;
@@ -1760,9 +1762,10 @@ body { background-color:#eff6ff !important; }
     overflow:hidden !important;
   }
 
-  /* 2. HEADER TINGGI 49PX (Galeri & To-Do List) */
+  /* 2. HEADER TINGGI 49PX (Galeri, To-Do List, & Semua Laporan) */
   #galleryModalOverlay .gallery-modal-header,
-  #todoModalOverlay .gallery-modal-header {
+  #todoModalOverlay .gallery-modal-header,
+  #reportsModalOverlay .gallery-modal-header {
     position:relative !important;
     display:flex !important;
     flex:0 0 49px !important;
@@ -1782,9 +1785,10 @@ body { background-color:#eff6ff !important; }
     overflow:visible !important;
   }
 
-  /* 3. JUDUL RATA KIRI (Galeri & To-Do List) */
+  /* 3. JUDUL RATA KIRI (Galeri, To-Do List, & Semua Laporan) */
   #galleryModalOverlay .gallery-modal-header > .gallery-modal-title,
-  #todoModalOverlay .gallery-modal-header > .gallery-modal-title {
+  #todoModalOverlay .gallery-modal-header > .gallery-modal-title,
+  #reportsModalOverlay .gallery-modal-header > .gallery-modal-title {
     position:static !important;
     display:block !important;
     flex:0 1 auto !important;
@@ -1803,7 +1807,7 @@ body { background-color:#eff6ff !important; }
     transform:none !important;
   }
 
-  /* 4. JUDUL YANG DI TENGAH (Editor Laporan & Semua Laporan) — Benar-benar 50% Jendela (50vw) */
+  /* 4. JUDUL YANG DI TENGAH (Hanya Editor Laporan) — Benar-benar 50% Jendela (50vw) */
   #packageManagerOverlay .package-dialog-head.gallery-modal-header {
     padding:8px 0 !important;
     justify-content:center !important;
@@ -1819,29 +1823,11 @@ body { background-color:#eff6ff !important; }
     text-align:center !important;
     white-space:nowrap !important;
   }
-  #reportsModalOverlay .gallery-modal-header {
-    display:flex !important;
-    flex-direction:column !important;
-    align-items:center !important;
-    justify-content:center !important;
-    min-height:49px !important;
-    padding:6px 0 !important;
-    gap:2px !important;
-  }
-  #reportsModalOverlay .gallery-modal-header #lblRecentTitle,
-  #reportsModalOverlay .gallery-modal-header #countBadge {
-    position:relative !important;
-    left:auto !important;
-    transform:none !important;
-    width:100% !important;
-    padding:0 44px !important;
-    box-sizing:border-box !important;
-    text-align:center !important;
-  }
 
-  /* 5. HALAMAN (GALERI) & JUMLAH TUGAS (TO-DO) — Benar-benar 50% Jendela (50vw) */
+  /* 5. HALAMAN (GALERI), JUMLAH TUGAS (TO-DO), & JUMLAH LAPORAN (SEMUA LAPORAN) — Benar-benar 50% Jendela (50vw) */
   #galleryModalOverlay .gallery-modal-header > #galleryPagination,
-  #todoModalOverlay .gallery-modal-header > #todoModalCountBadge {
+  #todoModalOverlay .gallery-modal-header > #todoModalCountBadge,
+  #reportsModalOverlay .gallery-modal-header > #countBadge {
     position:fixed !important;
     left:50vw !important;
     top:25px !important;
@@ -1853,22 +1839,17 @@ body { background-color:#eff6ff !important; }
     line-height:1 !important;
     z-index:2 !important;
   }
-  #todoModalOverlay .gallery-modal-header > #todoModalCountBadge {
+  #todoModalOverlay .gallery-modal-header > #todoModalCountBadge,
+  #reportsModalOverlay .gallery-modal-header > #countBadge {
     display:inline-block !important;
-    font-size:11px !important;
+    font-size:10px !important;
     font-weight:600 !important;
     color:#2563eb !important;
+    max-width:44vw !important;
+    overflow:hidden !important;
+    text-overflow:ellipsis !important;
   }
-  #galleryModalOverlay .gallery-modal-header .photo-page-btn {
-    min-height:35px !important;
-    height:35px !important;
-    padding:0 6px !important;
-    font-size:11px !important;
-  }
-  #galleryModalOverlay .gallery-modal-header .photo-page-indicator {
-    font-size:11px !important;
-  }
-
+  
   /* 6. TOMBOL EXIT SERAGAM DI SEMUA MODAL — Tanda X Geometris Presisi di Tengah Kotak */
   #packageManagerOverlay .package-dialog-head.gallery-modal-header > .gallery-modal-close-btn,
   #galleryModalOverlay .gallery-modal-header > .gallery-modal-close-btn,
@@ -1940,10 +1921,13 @@ body { background-color:#eff6ff !important; }
   }
 
   /* 7. AREA KONTEN DI BAWAH GARIS HEADER */
+  #galleryModalOverlay #galleryModalGrid,
+  #reportsModalOverlay #reportsModalControls {
+    margin-top:8px !important;
+  }
   #galleryModalOverlay #galleryModalGrid {
     flex:1 1 auto !important;
     min-height:0 !important;
-    margin-top:8px !important;
   }
   #todoModalOverlay .gallery-modal-box > div:nth-child(2) {
     flex:1 1 auto !important;
