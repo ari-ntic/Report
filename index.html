@@ -404,8 +404,8 @@
     <div class="gallery-modal-header">
       <div class="gallery-modal-title">☑️ 全タスク一覧 (All To-Do)</div>
       <small id="todoModalCountBadge" style="color:#2563eb; font-weight:600;">読み込み中...</small>
-      <button type="button" class="gallery-modal-close-btn" onclick="closeTodoModal()">✕ 閉じる</button>
-    </div>
+      <button type="button" class="gallery-modal-close-btn" onclick="closeTodoModal()" aria-label="Close">✕</button>
+      </div>
 
     <div style="padding-top: 12px; display: flex; flex-direction: column; gap: 12px;">
       <div class="todo-input-wrapper">
@@ -484,7 +484,7 @@
     <div class="gallery-modal-header">
       <div class="gallery-modal-title" id="lblRecentTitle">📋 最新の報告</div>
       <small id="countBadge" style="color:#2563eb; font-weight:600;">読み込み中...</small>
-      <button type="button" class="gallery-modal-close-btn" onclick="closeReportsModal()">✕ 閉じる</button>
+      <button type="button" class="gallery-modal-close-btn" onclick="closeGalleryModal()" aria-label="Close">✕</button>
     </div>
 
     <div id="reportsModalControls"><button type="button" class="revision-small-button" id="reportsSelectMode" onclick="toggleReportsSelection()"></button><button type="button" class="revision-small-button" id="packageOpenTrash" onclick="openPackageTrash()"></button></div>
@@ -605,10 +605,8 @@
           <span class="btn-next-short">次&gt;</span>
         </button>
       </div>
-      <button type="button" class="gallery-modal-close-btn" onclick="closeGalleryModal()" title="閉じる">
-        <span>✕</span>
-        <span class="close-btn-text"> 閉じる</span>
-      </button>
+      <button type="button" class="gallery-modal-close-btn" onclick="closeGalleryModal()" aria-label="Close">✕</button>
+      
     </div>
     <div class="gallery-modal-grid" id="galleryModalGrid"></div>
   </div>
@@ -1893,9 +1891,15 @@ body { background-color:#eff6ff !important; }
     border-radius:8px !important;
     background:#fff6f6 !important;
     color:#a34d4d !important;
-    font-size:0 !important;
+    font-size:28px !important;
     line-height:1 !important;
     z-index:2 !important;
+  }
+  #galleryModalOverlay .gallery-modal-header > .gallery-modal-close-btn:hover,
+  #todoModalOverlay .gallery-modal-header > .gallery-modal-close-btn:hover {
+    background:#fee2e2 !important;
+    color:#dc2626 !important;
+    border-color:#fca5a5 !important;
   }
 
   /* 7. Area Konten di Bawah Garis Header */
