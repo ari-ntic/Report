@@ -2710,5 +2710,33 @@ body { background-color:#eff6ff !important; }
 }
 </style>
 
+<!-- REVISI: Ukuran tombol exit Editor Laporan HP naik 5px (35x35px), tengah vertikal header (top: -0.5px), jarak tepi kanan = jarak tepi atas (0.5px) -->
+<style id="dev-mobile-editor-exit-fix-v3">
+@media (max-width: 600px) {
+  #packageManagerOverlay .package-dialog-head.gallery-modal-header > .gallery-modal-close-btn,
+  #reportsModalOverlay #packageManagerOverlay .package-dialog-head.gallery-modal-header > .gallery-modal-close-btn {
+    position: absolute !important;
+    top: -0.5px !important;
+    right: -15.5px !important;
+    left: auto !important;
+    transform: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    flex: 0 0 35px !important;
+    width: 35px !important;
+    min-width: 35px !important;
+    max-width: 35px !important;
+    height: 35px !important;
+    min-height: 35px !important;
+    max-height: 35px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 28px !important;
+    line-height: 1 !important;
+  }
+}
+</style>
 </body>
 </html>
