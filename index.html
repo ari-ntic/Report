@@ -1793,7 +1793,7 @@ body { background-color:#eff6ff !important; }
     overflow:hidden !important;
   }
 
-  /* 3. Header Galeri & To-Do List: Tinggi 49px Persis Seperti Editor Laporan */
+  /* 3. Header Galeri & To-Do List: Lebar simetris tanpa padding-right agar titik tengah 50% persis tengah jendela */
   #galleryModalOverlay .gallery-modal-header,
   #todoModalOverlay .gallery-modal-header {
     position:relative !important;
@@ -1807,7 +1807,7 @@ body { background-color:#eff6ff !important; }
     justify-content:flex-start !important;
     box-sizing:border-box !important;
     margin:0 !important;
-    padding:8px 48px 8px 0 !important;
+    padding:8px 0 !important;
     border-top:0 !important;
     border-left:0 !important;
     border-right:0 !important;
@@ -1836,7 +1836,7 @@ body { background-color:#eff6ff !important; }
     transform:none !important;
   }
 
-  /* 5. Indikator Halaman (Galeri) & Jumlah Tugas (To-Do) Pas di Tengah Layar (50%) */
+  /* 5. Indikator Halaman (Galeri) & Jumlah Tugas (To-Do): Tepat 50% dari lebar jendela */
   #galleryModalOverlay .gallery-modal-header > #galleryPagination,
   #todoModalOverlay .gallery-modal-header > #todoModalCountBadge {
     position:absolute !important;
@@ -1850,23 +1850,8 @@ body { background-color:#eff6ff !important; }
     line-height:1 !important;
     z-index:1 !important;
   }
-  #todoModalOverlay .gallery-modal-header > #todoModalCountBadge {
-    display:inline-block !important;
-    font-size:11px !important;
-    font-weight:600 !important;
-    color:#2563eb !important;
-  }
-  #galleryModalOverlay .gallery-modal-header .photo-page-btn {
-    min-height:24px !important;
-    height:24px !important;
-    padding:0 6px !important;
-    font-size:11px !important;
-  }
-  #galleryModalOverlay .gallery-modal-header .photo-page-indicator {
-    font-size:11px !important;
-  }
 
-  /* 6. Tombol Exit Galeri & To-Do List Identik dengan Editor Laporan */
+  /* 6. Tombol Exit Galeri & To-Do List: X Benar-Benar Presisi di Tengah Kotak */
   #galleryModalOverlay .gallery-modal-header > .gallery-modal-close-btn,
   #todoModalOverlay .gallery-modal-header > .gallery-modal-close-btn {
     position:absolute !important;
@@ -1874,9 +1859,8 @@ body { background-color:#eff6ff !important; }
     right:-8px !important;
     left:auto !important;
     transform:translateY(-50%) !important;
-    display:inline-flex !important;
-    align-items:center !important;
-    justify-content:center !important;
+    display:grid !important;
+    place-items:center !important;
     box-sizing:border-box !important;
     flex:0 0 35px !important;
     width:35px !important;
@@ -1886,13 +1870,15 @@ body { background-color:#eff6ff !important; }
     min-height:35px !important;
     max-height:35px !important;
     margin:0 !important;
-    padding:0 !important;
+    padding:0 0 2px 0 !important;
     border:1px solid #efd1d1 !important;
     border-radius:8px !important;
     background:#fff6f6 !important;
     color:#a34d4d !important;
-    font-size:28px !important;
-    line-height:1 !important;
+    font-family:Arial,sans-serif !important;
+    font-size:26px !important;
+    font-weight:400 !important;
+    line-height:0 !important;
     z-index:2 !important;
   }
   #galleryModalOverlay .gallery-modal-header > .gallery-modal-close-btn:hover,
