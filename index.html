@@ -484,7 +484,7 @@
     <div class="gallery-modal-header">
       <div class="gallery-modal-title" id="lblRecentTitle">📋 最新の報告</div>
       <small id="countBadge" style="color:#2563eb; font-weight:600;">読み込み中...</small>
-      <button type="button" class="gallery-modal-close-btn" onclick="closeGalleryModal()" aria-label="Close">✕</button>
+      <button type="button" class="gallery-modal-close-btn" onclick="closeReportsModal()" aria-label="Close">✕</button>
     </div>
 
     <div id="reportsModalControls"><button type="button" class="revision-small-button" id="reportsSelectMode" onclick="toggleReportsSelection()"></button><button type="button" class="revision-small-button" id="packageOpenTrash" onclick="openPackageTrash()"></button></div>
@@ -852,11 +852,8 @@ body{background-color:#f1f5f9!important}
 #reportsModalOverlay #lblRecentTitle { text-align:center !important; white-space:normal !important; }
 #reportsModalOverlay #countBadge { text-align:center !important; white-space:normal !important; }
 #reportsModalOverlay .gallery-modal-header > .gallery-modal-close-btn { position:absolute !important; right:0 !important; top:50% !important; transform:translateY(-50%) !important; }
-@media (max-width:600px) {
-  #reportsModalOverlay .gallery-modal-header { flex-direction:column !important; gap:3px !important; padding:0 48px 8px !important; }
-  #reportsModalOverlay .gallery-modal-header > div:first-child { flex-direction:column !important; gap:2px !important; }
-  #reportsModalOverlay .gallery-modal-header > .gallery-modal-close-btn { top:0 !important; transform:none !important; }
-}
+</style>
+  
 </style>
 <script id="revision-reports-count-separator">
 (function(){
@@ -1295,21 +1292,7 @@ html:has(#reportLogin:not([hidden])),body:has(#reportLogin:not([hidden])){overfl
     border-radius:0 !important;
   }
 }
-/* Match the compact close control used by the report editor. */
-@media (max-width:600px) {
-  #reportsModalOverlay .gallery-modal-header > .gallery-modal-close-btn {
-    display:inline-flex !important; flex:0 0 30px !important;
-    width:30px !important; min-width:30px !important; max-width:30px !important;
-    height:30px !important; min-height:30px !important; max-height:30px !important;
-    padding:0 !important; border:1px solid var(--border-color) !important;
-    border-radius:6px !important; background:transparent !important;
-    color:#475569 !important; font-size:0 !important; line-height:1 !important;
-    align-items:center !important; justify-content:center !important;
-  }
-  #reportsModalOverlay .gallery-modal-header > .gallery-modal-close-btn::before {
-    content:"×"; font-size:24px; line-height:1;
-  }
-}
+
 </style>
 <script id="dev-all-reports-hide-duplicate-author">
 (function(){
@@ -1744,22 +1727,7 @@ body { background-color:#eff6ff !important; }
 }
 
 @media (max-width:600px) {
-  /* 1. Tombol Exit Editor Laporan (Acuan Utama) */
-  #packageManagerOverlay .package-dialog-head.gallery-modal-header > .gallery-modal-close-btn {
-    top:50% !important;
-    right:-8px !important;
-    transform:translateY(-50%) !important;
-    flex:0 0 35px !important;
-    width:35px !important;
-    min-width:35px !important;
-    max-width:35px !important;
-    height:35px !important;
-    min-height:35px !important;
-    max-height:35px !important;
-    font-size:28px !important;
-  }
-
-  /* 2. Kerangka Layar Penuh HP untuk Galeri & To-Do List (Identik dengan Editor Laporan) */
+  /* 1. KERANGKA LAYAR PENUH HP (Galeri & To-Do List identik dengan Editor Laporan) */
   #galleryModalOverlay.gallery-modal-overlay,
   #todoModalOverlay.gallery-modal-overlay {
     position:fixed !important;
@@ -1778,7 +1746,7 @@ body { background-color:#eff6ff !important; }
   #todoModalOverlay > .gallery-modal-box {
     display:flex !important;
     flex-direction:column !important;
-    width:100% !important;
+    width:100vw !important;
     max-width:none !important;
     height:100% !important;
     max-height:100% !important;
@@ -1793,7 +1761,7 @@ body { background-color:#eff6ff !important; }
     overflow:hidden !important;
   }
 
-  /* 3. Header Galeri & To-Do List: Lebar simetris tanpa padding-right agar titik tengah 50% persis tengah jendela */
+  /* 2. HEADER TINGGI 49PX (Galeri & To-Do List) */
   #galleryModalOverlay .gallery-modal-header,
   #todoModalOverlay .gallery-modal-header {
     position:relative !important;
@@ -1815,7 +1783,7 @@ body { background-color:#eff6ff !important; }
     overflow:visible !important;
   }
 
-  /* 4. Judul Modal: Rata Kiri, Ukuran (16px), Ketebalan (700), & Warna (#1e40af) sama dengan Editor Laporan */
+  /* 3. JUDUL RATA KIRI (Galeri & To-Do List) */
   #galleryModalOverlay .gallery-modal-header > .gallery-modal-title,
   #todoModalOverlay .gallery-modal-header > .gallery-modal-title {
     position:static !important;
@@ -1836,33 +1804,84 @@ body { background-color:#eff6ff !important; }
     transform:none !important;
   }
 
-  /* 5. Indikator Halaman (Galeri) & Jumlah Tugas (To-Do): Tepat 50% dari lebar jendela */
+  /* 4. JUDUL YANG DI TENGAH (Editor Laporan & Semua Laporan) — Benar-benar 50% Jendela (50vw) */
+  #packageManagerOverlay .package-dialog-head.gallery-modal-header {
+    padding:8px 0 !important;
+    justify-content:center !important;
+  }
+  #packageManagerOverlay #packageManagerTitle {
+    position:fixed !important;
+    left:50vw !important;
+    top:25px !important;
+    transform:translate(-50%,-50%) !important;
+    max-width:calc(100vw - 96px) !important;
+    margin:0 !important;
+    padding:0 !important;
+    text-align:center !important;
+    white-space:nowrap !important;
+  }
+  #reportsModalOverlay .gallery-modal-header {
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:center !important;
+    justify-content:center !important;
+    min-height:49px !important;
+    padding:6px 0 !important;
+    gap:2px !important;
+  }
+  #reportsModalOverlay .gallery-modal-header #lblRecentTitle,
+  #reportsModalOverlay .gallery-modal-header #countBadge {
+    position:relative !important;
+    left:auto !important;
+    transform:none !important;
+    width:100% !important;
+    padding:0 44px !important;
+    box-sizing:border-box !important;
+    text-align:center !important;
+  }
+
+  /* 5. HALAMAN (GALERI) & JUMLAH TUGAS (TO-DO) — Benar-benar 50% Jendela (50vw) */
   #galleryModalOverlay .gallery-modal-header > #galleryPagination,
   #todoModalOverlay .gallery-modal-header > #todoModalCountBadge {
-    position:absolute !important;
-    left:50% !important;
-    top:50% !important;
+    position:fixed !important;
+    left:50vw !important;
+    top:25px !important;
     transform:translate(-50%,-50%) !important;
     margin:0 !important;
     padding:0 !important;
     text-align:center !important;
     white-space:nowrap !important;
     line-height:1 !important;
-    z-index:1 !important;
+    z-index:2 !important;
+  }
+  #todoModalOverlay .gallery-modal-header > #todoModalCountBadge {
+    display:inline-block !important;
+    font-size:11px !important;
+    font-weight:600 !important;
+    color:#2563eb !important;
+  }
+  #galleryModalOverlay .gallery-modal-header .photo-page-btn {
+    min-height:24px !important;
+    height:24px !important;
+    padding:0 6px !important;
+    font-size:11px !important;
+  }
+  #galleryModalOverlay .gallery-modal-header .photo-page-indicator {
+    font-size:11px !important;
   }
 
-  /* 6. Tombol Exit Galeri & To-Do List: X Benar-Benar Presisi di Tengah Kotak */
+  /* 6. TOMBOL EXIT SERAGAM DI SEMUA MODAL — Tanda X Geometris Presisi di Tengah Kotak */
+  #packageManagerOverlay .package-dialog-head.gallery-modal-header > .gallery-modal-close-btn,
   #galleryModalOverlay .gallery-modal-header > .gallery-modal-close-btn,
-  #todoModalOverlay .gallery-modal-header > .gallery-modal-close-btn {
+  #todoModalOverlay .gallery-modal-header > .gallery-modal-close-btn,
+  #reportsModalOverlay .gallery-modal-header > .gallery-modal-close-btn {
     position:absolute !important;
     top:50% !important;
     right:-8px !important;
     left:auto !important;
     transform:translateY(-50%) !important;
-    display:grid !important;
-    place-items:center !important;
+    display:block !important;
     box-sizing:border-box !important;
-    flex:0 0 35px !important;
     width:35px !important;
     min-width:35px !important;
     max-width:35px !important;
@@ -1870,25 +1889,58 @@ body { background-color:#eff6ff !important; }
     min-height:35px !important;
     max-height:35px !important;
     margin:0 !important;
-    padding:0 0 2px 0 !important;
+    padding:0 !important;
     border:1px solid #efd1d1 !important;
     border-radius:8px !important;
     background:#fff6f6 !important;
-    color:#a34d4d !important;
-    font-family:Arial,sans-serif !important;
-    font-size:26px !important;
-    font-weight:400 !important;
+    color:transparent !important;
+    font-size:0 !important;
     line-height:0 !important;
-    z-index:2 !important;
+    overflow:hidden !important;
+    z-index:3 !important;
   }
-  #galleryModalOverlay .gallery-modal-header > .gallery-modal-close-btn:hover,
-  #todoModalOverlay .gallery-modal-header > .gallery-modal-close-btn:hover {
-    background:#fee2e2 !important;
-    color:#dc2626 !important;
-    border-color:#fca5a5 !important;
+  #reportsModalOverlay .gallery-modal-header > .gallery-modal-close-btn {
+    right:0 !important;
+  }
+  #packageManagerOverlay .package-dialog-head.gallery-modal-header > .gallery-modal-close-btn > *,
+  #galleryModalOverlay .gallery-modal-header > .gallery-modal-close-btn > *,
+  #todoModalOverlay .gallery-modal-header > .gallery-modal-close-btn > *,
+  #reportsModalOverlay .gallery-modal-header > .gallery-modal-close-btn > * {
+    display:none !important;
+  }
+  /* Garis silang pertama (\) dan kedua (/) tepat di titik tengah 50% x 50% */
+  #packageManagerOverlay .package-dialog-head.gallery-modal-header > .gallery-modal-close-btn::before,
+  #packageManagerOverlay .package-dialog-head.gallery-modal-header > .gallery-modal-close-btn::after,
+  #galleryModalOverlay .gallery-modal-header > .gallery-modal-close-btn::before,
+  #galleryModalOverlay .gallery-modal-header > .gallery-modal-close-btn::after,
+  #todoModalOverlay .gallery-modal-header > .gallery-modal-close-btn::before,
+  #todoModalOverlay .gallery-modal-header > .gallery-modal-close-btn::after,
+  #reportsModalOverlay .gallery-modal-header > .gallery-modal-close-btn::before,
+  #reportsModalOverlay .gallery-modal-header > .gallery-modal-close-btn::after {
+    content:"" !important;
+    position:absolute !important;
+    top:50% !important;
+    left:50% !important;
+    width:16px !important;
+    height:1.8px !important;
+    background:#a34d4d !important;
+    border-radius:2px !important;
+    display:block !important;
+  }
+  #packageManagerOverlay .package-dialog-head.gallery-modal-header > .gallery-modal-close-btn::before,
+  #galleryModalOverlay .gallery-modal-header > .gallery-modal-close-btn::before,
+  #todoModalOverlay .gallery-modal-header > .gallery-modal-close-btn::before,
+  #reportsModalOverlay .gallery-modal-header > .gallery-modal-close-btn::before {
+    transform:translate(-50%,-50%) rotate(45deg) !important;
+  }
+  #packageManagerOverlay .package-dialog-head.gallery-modal-header > .gallery-modal-close-btn::after,
+  #galleryModalOverlay .gallery-modal-header > .gallery-modal-close-btn::after,
+  #todoModalOverlay .gallery-modal-header > .gallery-modal-close-btn::after,
+  #reportsModalOverlay .gallery-modal-header > .gallery-modal-close-btn::after {
+    transform:translate(-50%,-50%) rotate(-45deg) !important;
   }
 
-  /* 7. Area Konten di Bawah Garis Header */
+  /* 7. AREA KONTEN DI BAWAH GARIS HEADER */
   #galleryModalOverlay #galleryModalGrid {
     flex:1 1 auto !important;
     min-height:0 !important;
@@ -2195,13 +2247,7 @@ body { background-color:#eff6ff !important; }
   #reportsModalOverlay .gallery-modal-header { padding-left: 0 !important; }
   #reportsModalOverlay .gallery-modal-header #countBadge { position: absolute; grid-column: auto !important; left: 50%; transform: translateX(-50%); white-space: nowrap; }
 }
-@media (max-width: 560px) {
-  #reportsModalOverlay .gallery-modal-header { display: grid !important; grid-template-columns: minmax(0, 1fr); padding-left: 0 !important; padding-right: 0 !important; }
-  #reportsModalOverlay .gallery-modal-header #lblRecentTitle { padding-right: 48px; }
-  #reportsModalOverlay .gallery-modal-header #countBadge { grid-column: 1 !important; justify-self: center !important; }
-}
 </style>
-
 <style id="dev-todo-count-center">
 #todoModalOverlay .gallery-modal-header { position: relative; }
 #todoModalCountBadge { position: absolute; left: 50%; transform: translateX(-50%); text-align: center; white-space: nowrap; }
