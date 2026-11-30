@@ -1745,9 +1745,10 @@ body { background-color:#eff6ff !important; }
   #packageManagerOverlay .package-dialog-head.gallery-modal-header > .gallery-modal-close-btn { top:-1px !important; right:-1px !important; transform:none !important; }
 }
 @media (max-width:600px) {
+  /* 1. Tombol Exit Editor Laporan (Settingan Pas) */
   #packageManagerOverlay .package-dialog-head.gallery-modal-header > .gallery-modal-close-btn {
     top:50% !important;
-    right:-7px !important;
+    right:-8px !important;
     transform:translateY(-50%) !important;
     flex:0 0 35px !important;
     width:35px !important;
@@ -1757,6 +1758,143 @@ body { background-color:#eff6ff !important; }
     min-height:35px !important;
     max-height:35px !important;
     font-size:28px !important;
+  }
+
+  /* 2. Kerangka Layar Penuh HP untuk Modal Galeri & To-Do List (sama dengan Editor Laporan) */
+  #galleryModalOverlay.gallery-modal-overlay,
+  #todoModalOverlay.gallery-modal-overlay {
+    padding:0 !important;
+    align-items:stretch !important;
+    justify-content:stretch !important;
+  }
+  #galleryModalOverlay > .gallery-modal-box,
+  #todoModalOverlay > .gallery-modal-box {
+    display:flex !important;
+    flex-direction:column !important;
+    width:100vw !important;
+    max-width:none !important;
+    height:var(--reports-vh,100dvh) !important;
+    max-height:var(--reports-vh,100dvh) !important;
+    margin:0 !important;
+    padding:1px 16px 6px !important;
+    border-radius:0 !important;
+    box-sizing:border-box !important;
+  }
+
+  /* 3. Header Galeri & To-Do List: Tinggi 34px, Judul di Kiri, Navigasi/Jumlah Konten di Tengah */
+  #galleryModalOverlay .gallery-modal-header,
+  #todoModalOverlay .gallery-modal-header {
+    position:relative !important;
+    display:grid !important;
+    grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) !important;
+    column-gap:4px !important;
+    flex:0 0 34px !important;
+    width:100% !important;
+    height:34px !important;
+    min-height:34px !important;
+    max-height:34px !important;
+    align-items:center !important;
+    box-sizing:border-box !important;
+    margin:0 !important;
+    padding:0 36px 1px 0 !important;
+    border-bottom:1px solid var(--border-color,#e2e8f0) !important;
+    overflow:visible !important;
+  }
+
+  /* Judul rata kiri */
+  #galleryModalOverlay .gallery-modal-header > .gallery-modal-title,
+  #todoModalOverlay .gallery-modal-header > .gallery-modal-title {
+    grid-column:1 !important;
+    justify-self:start !important;
+    text-align:left !important;
+    margin:0 !important;
+    padding:0 !important;
+    font-size:13px !important;
+    font-weight:700 !important;
+    line-height:1.2 !important;
+    white-space:nowrap !important;
+    overflow:hidden !important;
+    text-overflow:ellipsis !important;
+  }
+
+  /* Objek halaman (Galeri) & banyaknya konten (To-Do) tetap di tengah */
+  #galleryModalOverlay .gallery-modal-header > #galleryPagination,
+  #todoModalOverlay .gallery-modal-header > #todoModalCountBadge {
+    position:static !important;
+    transform:none !important;
+    grid-column:2 !important;
+    justify-self:center !important;
+    text-align:center !important;
+    margin:0 !important;
+    white-space:nowrap !important;
+  }
+  #todoModalOverlay .gallery-modal-header > #todoModalCountBadge {
+    display:inline-block !important;
+    font-size:11px !important;
+  }
+  #galleryModalOverlay .gallery-modal-header .photo-page-btn {
+    min-height:26px !important;
+    height:26px !important;
+    padding:0 7px !important;
+  }
+
+  /* Area isi To-Do List mengikuti sisa tinggi layar */
+  #todoModalOverlay .gallery-modal-box > div:nth-child(2) {
+    flex:1 1 auto !important;
+    min-height:0 !important;
+    overflow-y:auto !important;
+  }
+  #todoModalOverlay #todoModalListItems {
+    max-height:none !important;
+    flex:1 1 auto !important;
+  }
+
+  /* 4. Tombol Exit Galeri & To-Do List Identik dengan Editor Laporan */
+  #galleryModalOverlay .gallery-modal-header > .gallery-modal-close-btn,
+  #todoModalOverlay .gallery-modal-header > .gallery-modal-close-btn {
+    position:absolute !important;
+    top:50% !important;
+    right:-8px !important;
+    left:auto !important;
+    transform:translateY(-50%) !important;
+    display:inline-flex !important;
+    align-items:center !important;
+    justify-content:center !important;
+    box-sizing:border-box !important;
+    flex:0 0 35px !important;
+    width:35px !important;
+    min-width:35px !important;
+    max-width:35px !important;
+    height:35px !important;
+    min-height:35px !important;
+    max-height:35px !important;
+    margin:0 !important;
+    padding:0 !important;
+    border:1px solid var(--border-color,#e2e8f0) !important;
+    border-radius:6px !important;
+    background:transparent !important;
+    color:#475569 !important;
+    font-size:0 !important;
+    line-height:1 !important;
+    z-index:2 !important;
+  }
+  #galleryModalOverlay .gallery-modal-header > .gallery-modal-close-btn > * {
+    display:none !important;
+  }
+  #galleryModalOverlay .gallery-modal-header > .gallery-modal-close-btn::before,
+  #todoModalOverlay .gallery-modal-header > .gallery-modal-close-btn::before {
+    content:"×" !important;
+    display:block !important;
+    font-family:Arial,sans-serif !important;
+    font-size:28px !important;
+    font-weight:400 !important;
+    line-height:1 !important;
+  }
+  #galleryModalOverlay .gallery-modal-header > .gallery-modal-close-btn:hover,
+  #todoModalOverlay .gallery-modal-header > .gallery-modal-close-btn:hover {
+    background:#fee2e2 !important;
+    color:#dc2626 !important;
+    border-color:#fca5a5 !important;
   }
 }
 </style>
