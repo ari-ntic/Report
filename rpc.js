@@ -63,7 +63,7 @@
       frame.style.cssText = 'position:fixed;width:2px;height:2px;right:0;bottom:0;border:0;opacity:.01;pointer-events:none';
       frame.src = url.href;
       document.body.append(frame);
-      const timeoutMs=Math.min(Number(config.connectTimeoutMs)||8000,8000);
+      const timeoutMs=Math.min(Number(config.connectTimeoutMs)||20000,20000);
       connectTimer=setTimeout(()=>resetBridge(Error('Google 接続を確認できません。時間をおいて再試行してください。 / Could not connect to Google. Please retry.'),true),timeoutMs);
     } catch(error) { resetBridge(error,true); }
     attempt.catch(()=>{});
