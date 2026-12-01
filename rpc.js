@@ -10,10 +10,8 @@
   const allowed = new Set(config?.methods || []);
   const pending = new Map();
   const channel = crypto.randomUUID().replaceAll('-', '');
-  let frame, peer, peerOrigin, connectTimer, connecting, resolveReady, rejectReady;
+  let frame, peer, peerOrigin, connectTimer, connectionPromise, resolveConnection, rejectConnection;
   let nextId = 0;
-  const ready = new Promise((resolve, reject) => { resolveReady = resolve; rejectReady = reject; });
-  ready.catch(() => {});
 
   function notice(message) {
     if (!document.body) return;
@@ -35,9 +33,19 @@
     old.target = '_blank'; old.rel = 'noopener'; old.style.marginLeft = '12px';
     box.append(reload, old);
   }
+  function resetBridge(error, showNotice=false) {
+    clearTimeout(connectTimer); connectTimer=0;
+    const reject=rejectConnection; resolveConnection=null; rejectConnection=null;
+    frame?.remove(); frame=null; peer=null; peerOrigin=''; connectionPromise=null;
+    if(showNotice&&error)notice(error.message);
+    if(reject)reject(error);
+  }
   function connect() {
-    if (connecting) return;
-    connecting = true;
+    if(peer)return Promise.resolve();
+    if(connectionPromise)return connectionPromise;
+    let resolve,reject;
+    const attempt=new Promise((res,rej)=>{resolve=res;reject=rej;});
+    connectionPromise=attempt; resolveConnection=resolve; rejectConnection=reject;
     try {
       const url = new URL(config.endpoint);
       if (url.origin !== 'https://script.google.com' || !url.pathname.endsWith('/exec')) throw Error('Invalid report endpoint');
@@ -47,23 +55,26 @@
       frame = document.createElement('iframe');
       frame.title = 'Google Sheets and Drive connection';
       frame.setAttribute('aria-hidden', 'true'); frame.tabIndex = -1;
-      frame.style.cssText = 'position:fixed;width:1px;height:1px;left:-10px;top:-10px;border:0;opacity:0;pointer-events:none';
+      /* Keep bridge inside the viewport so mobile Safari does not defer an off-screen iframe. */
+      frame.style.cssText = 'position:fixed;width:2px;height:2px;right:0;bottom:0;border:0;opacity:.01;pointer-events:none';
       frame.src = url.href;
       document.body.append(frame);
-      connectTimer = setTimeout(() => {
-        const error = Error('Google 接続を確認できません。再読み込みしてください。 / Could not connect to Google. Reload to try again.');
-        rejectReady(error); notice(error.message);
-      }, config.connectTimeoutMs);
-    } catch (error) { rejectReady(error); notice(error.message); }
+      const timeoutMs=Math.min(Number(config.connectTimeoutMs)||20000,20000);
+      connectTimer=setTimeout(()=>resetBridge(Error('Google 接続を確認できません。時間をおいて再試行してください。 / Could not connect to Google. Please retry.'),true),timeoutMs);
+    } catch(error) { resetBridge(error,true); }
+    attempt.catch(()=>{});
+    return attempt;
   }
   window.addEventListener('message', event => {
     const msg = event.data;
     if (!msg || msg.channel !== channel || msg.protocol !== 'ntic-report-v1') return;
     if (msg.type === 'ready') {
-      if (peer || !event.source || !new RegExp('^https://[a-z0-9-]+-script\\.googleusercontent\\.com$').test(event.origin)) return;
-      if (msg.version !== config.version) { rejectReady(Error('Report connection version mismatch')); return; }
-      peer = event.source; peerOrigin = event.origin; clearTimeout(connectTimer);
-      document.getElementById('reportConnectionNotice')?.remove(); resolveReady(); return;
+      let bridgeOrigin; try { bridgeOrigin=new URL(event.origin); } catch (_) { return; }
+      if (peer || !event.source || event.source !== frame?.contentWindow || bridgeOrigin.protocol !== 'https:' || !/^[a-z0-9-]+-script\.googleusercontent\.com$/.test(bridgeOrigin.hostname)) return;
+      if (msg.version !== config.version) { resetBridge(Error('Report connection version mismatch'),true); return; }
+      peer = event.source; peerOrigin = event.origin; clearTimeout(connectTimer); connectTimer=0;
+      document.getElementById('reportConnectionNotice')?.remove();
+      const resolve=resolveConnection; resolveConnection=null; rejectConnection=null; if(resolve)resolve(); return;
     }
     if (event.source !== peer || event.origin !== peerOrigin || msg.type !== 'result') return;
     const job = pending.get(msg.id); if (!job) return;
@@ -74,14 +85,15 @@
   async function transport(method, args, token, onSent) {
     if (!allowed.has(method)) throw Error('Unsupported report function: '+method);
     if (document.readyState === 'loading') await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
-    connect();
-    await ready;
+    await connect();
     return new Promise((resolve, reject) => {
       const id = channel+'_'+(++nextId);
+      const authCall=method==='getReportSession'||method==='requestReportAccess';
+      const configuredTimeout=authCall?(Number(config.authRequestTimeoutMs)||30000):Number(config.requestTimeoutMs)||180000;
       const timer = setTimeout(() => {
         pending.delete(id);
-        reject(Error('結果を確認できませんでした。送信内容を保持してから再試行してください。 / Result not confirmed. Keep your draft and retry.'));
-      }, config.requestTimeoutMs);
+        reject(Error('結果を確認できませんでした。接続を確認して再試行してください。 / The server did not respond. Check the connection and retry.'));
+      }, Math.min(configuredTimeout,authCall?30000:180000));
       pending.set(id, {resolve,reject,timer});
       try {
         peer.postMessage({protocol:'ntic-report-v1',type:'call',channel,id,method,args,token},peerOrigin);
@@ -115,6 +127,7 @@
   window.addEventListener('pagehide', () => {
     for (const job of pending.values()) { clearTimeout(job.timer);job.reject(Error('Page closed; result unconfirmed')); }
     pending.clear();
+    resetBridge(Error('Page closed; connection reset'),false);
   });
   // Do not even load the Google backend iframe before a login credential exists.
   // This also prevents an older unmodified deployment from loading data invisibly.
