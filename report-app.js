@@ -2554,7 +2554,7 @@ function changeLanguage(lang) {
           ${authorLabel(item.uploaderName || item.authorName, true)}
         </div>`;
     }).join('');
-  }
+  
 
   window.addEventListener('resize', debounce(function() {
     if (dashboardDataReady && lastDashboardData.latestPhotos) {
