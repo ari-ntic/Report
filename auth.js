@@ -7,14 +7,27 @@
     dialog=document.createElement('section');dialog.id='reportLogin';dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-labelledby','reportLoginTitle');
     dialog.style.cssText='position:fixed;inset:0;z-index:30000;background:#f8fafc;display:grid;place-items:center;padding:20px;font:15px/1.6 Inter,system-ui;color:#0f172a';
     const card=document.createElement('div');card.style.cssText='width:min(100%,420px);padding:28px;background:white;border:1px solid #e2e8f0;border-radius:14px;box-shadow:0 8px 24px #0f172a0d;text-align:center';
-    card.innerHTML='<h1 id="reportLoginTitle" style="font-size:20px;margin:0 0 12px">NTIC 報告記録</h1><p id="reportLoginIntro">Googleアカウントでログインしてください。初めての方はログイン後にアクセスを申請できます。<br>Sign in with Google. New users can request access after signing in.</p><div id="reportGoogleButton" style="display:flex;justify-content:center;min-height:44px"></div><div id="reportLoginStatus" style="min-height:28px;margin:10px 0;display:flex;align-items:center;justify-content:center;gap:9px;color:#64748b"><span id="reportLoginSpinner" aria-hidden="true" hidden style="width:16px;height:16px;flex:0 0 16px;border:2px solid #cbd5e1;border-top-color:#14b8a6;border-radius:50%;animation:reportAuthSpin .8s linear infinite"></span><p id="reportLoginMessage" role="status" aria-live="polite" style="font-size:13px;margin:0"></p></div><div id="reportRequestAccessHost" style="display:flex;justify-content:center;min-height:0"></div><style>#reportRequestAccess:not([hidden]){display:block;width:min(100%,260px);min-height:46px;margin:10px auto 0;padding:10px 18px;border:0;border-radius:8px;background:#0f766e;color:#fff;font:600 14px/1.3 Inter,system-ui,sans-serif;box-shadow:0 2px 5px #0f172a1a;cursor:pointer;transition:background-color .15s,box-shadow .15s}#reportRequestAccess:not([hidden]):hover{background:#0d655e;box-shadow:0 3px 8px #0f172a24}#reportRequestAccess:not([hidden]):focus-visible{outline:3px solid #99f6e4;outline-offset:2px}#reportRequestAccess:disabled{opacity:.65;cursor:wait}@media(max-width:480px){#reportRequestAccess:not([hidden]){width:100%}}@keyframes reportAuthSpin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#reportLoginSpinner{animation:none}}</style><button id="reportLoginReload" type="button" hidden style="min-height:44px;margin:0 0 12px;padding:8px 16px">再読み込み / Reload</button><br><a href="privacy.html" style="font-size:12px;color:#64748b">プライバシー / Privacy</a>';
+    card.innerHTML='<h1 id="reportLoginTitle" style="font-size:20px;margin:0 0 12px">NTIC 報告記録</h1><p id="reportLoginIntro">Googleアカウントでログインしてください。初めての方はログイン後にアクセスを申請できます。<br>Sign in with Google. New users can request access after signing in.</p><div id="reportGoogleButton" style="display:flex;justify-content:center;min-height:44px"></div><div id="reportLoginStatus" style="min-height:28px;margin:10px 0;display:flex;align-items:center;justify-content:center;gap:9px;color:#64748b"><span id="reportLoginSpinner" aria-hidden="true" hidden style="width:16px;height:16px;flex:0 0 16px;border:2px solid #cbd5e1;border-top-color:#14b8a6;border-radius:50%;animation:reportAuthSpin .8s linear infinite"></span><p id="reportLoginMessage" role="status" aria-live="polite" style="font-size:13px;margin:0"></p></div><div id="reportRequestAccessHost" style="display:flex;justify-content:center;min-height:0"></div><style>#reportRequestAccess:not([hidden]){display:block;width:min(100%,260px);min-height:46px;margin:10px auto 0;padding:10px 18px;border:0;border-radius:8px;background:#0f766e;color:#fff;font:600 14px/1.3 Inter,system-ui,sans-serif;box-shadow:0 2px 5px #0f172a1a;cursor:pointer;transition:background-color .15s,box-shadow .15s}#reportRequestAccess:not([hidden]):hover{background:#0d655e;box-shadow:0 3px 8px #0f172a24}#reportRequestAccess:not([hidden]):focus-visible{outline:3px solid #99f6e4;outline-offset:2px}#reportRequestAccess:disabled{opacity:.65;cursor:wait}@media(max-width:480px){#reportRequestAccess:not([hidden]){width:100%}}@keyframes reportAuthSpin{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){#reportLoginSpinner{animation:none}}</style><div id="reportLoginRetryRow" hidden style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 0 12px"><a id="reportLoginOpenBridge" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 14px;border-radius:8px;background:#d97706;color:#fff;font-size:13px;font-weight:600;text-decoration:none">1. Google接続を開く / Open Google</a><button id="reportLoginReload" type="button" style="min-height:42px;padding:8px 16px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-size:13px;font-weight:600;cursor:pointer">2. 再読み込み / Reload</button></div><a href="privacy.html" style="font-size:12px;color:#64748b">プライバシー / Privacy</a>';
+    const bridgeLink=card.querySelector('#reportLoginOpenBridge');
+    if(bridgeLink&&window.REPORT_CONFIG?.endpoint)bridgeLink.href=window.REPORT_CONFIG.endpoint;
     card.querySelector('#reportLoginReload').onclick=()=>location.reload();
     const request=document.createElement('button');request.id='reportRequestAccess';request.type='button';request.hidden=true;request.textContent='アクセス申請 / Request access';request.style.cssText='box-sizing:border-box';
     request.onclick=async()=>{request.disabled=true;message('申請を送信しています… / Sending your request…',false,true);try{const state=await accessTransport('requestReportAccess',[],pendingToken);showPending(state);if(state.notificationSent===false)message('申請は保存されましたが、管理者への通知を送信できませんでした。5分後にもう一度申請してください。 / Your request was saved, but the notification could not be sent. Try requesting again in 5 minutes.');}catch(error){message('アクセスを申請できませんでした。時間をおいて再度お試しいただくか、管理者にお問い合わせください。 / Could not request access. Try again later or contact the administrator.',true);}finally{request.disabled=false;}};
     card.querySelector('#reportRequestAccessHost').append(request);
     dialog.append(card);document.body.append(dialog);return dialog;
   }
-  function message(text,retry=false,loading=false){const box=overlay();box.querySelector('#reportLoginMessage').textContent=text;box.querySelector('#reportLoginSpinner').hidden=!loading;box.querySelector('#reportLoginStatus').style.visibility=text?'visible':'hidden';const intro=box.querySelector('#reportLoginIntro');if(loading)intro.hidden=true;else if(!pendingToken)intro.hidden=false;const googleButton=box.querySelector('#reportGoogleButton');googleButton.style.visibility=loading?'hidden':'visible';box.querySelector('#reportLoginReload').hidden=!retry;}
+  function message(text,retry=false,loading=false){
+    const box=overlay();
+    box.querySelector('#reportLoginMessage').textContent=text;
+    box.querySelector('#reportLoginSpinner').hidden=!loading;
+    box.querySelector('#reportLoginStatus').style.visibility=text?'visible':'hidden';
+    const intro=box.querySelector('#reportLoginIntro');
+    if(loading)intro.hidden=true;else if(!pendingToken)intro.hidden=false;
+    const googleButton=box.querySelector('#reportGoogleButton');
+    googleButton.style.visibility=loading?'hidden':'visible';
+    const retryRow=box.querySelector('#reportLoginRetryRow');
+    if(retryRow){retryRow.hidden=!retry;retryRow.style.display=retry?'flex':'none';}
+  }
   function lock(){token='';expires=0;pendingToken='';clearTimeout(pollTimer);document.getElementById('reportAccountMenu')?.remove();if(accountOutsideHandler){document.removeEventListener('click',accountOutsideHandler);accountOutsideHandler=null;}document.getElementById('reportAccessAdminButton')?.remove();document.getElementById('reportAccessPanel')?.remove();const box=overlay();box.querySelector('#reportRequestAccess').hidden=true;box.hidden=false;box.style.display='grid';document.querySelector('.container')?.setAttribute('inert','');}
   function clearSavedSession(){try{localStorage.removeItem('nticReportSession');}catch(_){}}
   function finishSignIn(user,sessionToken,expiresAt){
@@ -46,7 +59,15 @@
       if(user.role==='pending'){token='';expires=0;pendingToken=response.credential;showPending(user);return;}
       if(!user.sessionToken||!user.expiresAt)throw new Error('SESSION_CREATE_FAILED');
       finishSignIn(user,user.sessionToken,user.expiresAt);
-    }catch(error){token='';expires=0;clearTimeout(pollTimer);overlay().querySelector('#reportRequestAccess').hidden=true;message('ログインを確認できませんでした。再読み込みして、もう一度ログインしてください。 / Could not verify your sign-in. Reload and sign in again.',true);}
+    }catch(error){
+      token='';expires=0;clearTimeout(pollTimer);overlay().querySelector('#reportRequestAccess').hidden=true;
+      const errMsg=String(error&&error.message||error);
+      if(/Could not connect to Google|Google 接続/.test(errMsg)){
+        message('Googleサーバーに接続できませんでした。別端末やSafariの場合は「1. Google接続を開く」を一度押してから「2. 再読み込み」を押してください。 / Could not connect to Google server. On a new device or Safari, tap "1. Open Google" once, then tap "2. Reload".',true);
+      }else{
+        message('ログインを確認できませんでした。再読み込みして、もう一度ログインしてください。 / Could not verify your sign-in. Reload and sign in again.',true);
+      }
+    }
   }
   function accountMenu(user){
     document.getElementById('reportAccountMenu')?.remove();
@@ -150,38 +171,24 @@
     }
     loadGoogleSignIn(authClientId);
   }
+  function renderGoogleButton(id){
+    const btnHost=document.getElementById('reportGoogleButton');
+    if(!btnHost)return;
+    btnHost.replaceChildren();
+    google.accounts.id.initialize({client_id:id,callback:credential,auto_select:false,ux_mode:'popup',itp_support:true,use_fedcm_for_button:false});
+    google.accounts.id.renderButton(btnHost,{theme:'outline',size:'medium',text:'signin_with',shape:'rectangular',width:220});
+  }
   function loadGoogleSignIn(id){
     if(initializing)return;message('',false,false);initializing=true;
+    if(window.google&&window.google.accounts&&window.google.accounts.id){
+      initializing=false;renderGoogleButton(id);return;
+    }
     const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';script.async=true;
     script.onerror=()=>{initializing=false;message('Googleログインを読み込めませんでした。再読み込みしてください。 / Could not load Google sign-in. Please reload the page.',true);};
     script.onload=()=>{
-      google.accounts.id.initialize({client_id:id,callback:credential,auto_select:true,ux_mode:'popup',itp_support:true,use_fedcm_for_button:true,button_auto_select:true});
-      google.accounts.id.renderButton(document.getElementById('reportGoogleButton'),{theme:'outline',size:'medium',text:'signin_with',shape:'rectangular',width:200});
-      google.accounts.id.prompt();
+      initializing=false;
+      renderGoogleButton(id);
     };document.head.append(script);
   }
   window.ReportAuth={
     setValidator(fn){validator=fn;if(validator){clearTimeout(validatorWaitTimer);if(authStarted&&readSavedSession()&&authClientId&&!token)restoreSavedSession(authClientId,false);}},
-    setAccessTransport(fn){accessTransport=fn;},
-    token(){
-      if(token&&expires>Date.now()+30000)return Promise.resolve(token);
-      const pending=new Promise((resolve,reject)=>waiters.push({resolve,reject}));
-      const saved=readSavedSession();
-      if(saved){
-        if(validator&&authClientId)restoreSavedSession(authClientId,false);
-        else if(!authStarted)initialize();
-        return pending;
-      }
-      lock();if(authClientId)loadGoogleSignIn(authClientId);
-      return pending;
-    },
-    invalidate(){clearSavedSession();lock();message('ログインし直してください。 / Please sign in again.');},
-    async signOut(){const previous=token;try{if(previous&&accessTransport)await accessTransport('logoutReportSession',[],previous);}catch(_){}clearSavedSession();google.accounts?.id?.disableAutoSelect();lock();location.reload();}
-  };
-  window.addEventListener('pageshow',event=>{if(event.persisted)resumeSessionCheck();});
-  document.addEventListener('visibilitychange',()=>{
-    if(document.hidden){hiddenSince=Date.now();return;}
-    if(hiddenSince){hiddenSince=0;resumeSessionCheck();}
-  });
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',initialize,{once:true});else initialize();
-})();
