@@ -46,7 +46,14 @@
       if(user.role==='pending'){token='';expires=0;pendingToken=response.credential;showPending(user);return;}
       if(!user.sessionToken||!user.expiresAt)throw new Error('SESSION_CREATE_FAILED');
       finishSignIn(user,user.sessionToken,user.expiresAt);
-    }catch(error){token='';expires=0;clearTimeout(pollTimer);clearSavedSession();google.accounts?.id?.disableAutoSelect();const button=overlay().querySelector('#reportGoogleButton');if(button)button.hidden=false;overlay().querySelector('#reportRequestAccess').hidden=true;message('ログインを確認できませんでした。Googleボタンを押して再試行してください。 / Could not verify your sign-in. Select Google to try again.',false);}
+    }catch(error){
+      token='';expires=0;clearTimeout(pollTimer);
+      if(/AUTH_(?:INVALID|EXPIRED|REQUIRED)|ACCESS_DENIED/.test(String(error&&error.message||error)))clearSavedSession();
+      window.google?.accounts?.id?.disableAutoSelect();
+      const button=overlay().querySelector('#reportGoogleButton');if(button)button.hidden=false;
+      overlay().querySelector('#reportRequestAccess').hidden=true;
+      message('ログインを確認できませんでした。Googleボタンを押して再試行してください。 / Could not verify your sign-in. Select Google to try again.',true);
+    }
   }
   function accountMenu(user){
     document.getElementById('reportAccountMenu')?.remove();
@@ -106,10 +113,11 @@
   }
   let restoreGeneration=0,restoreStartedAt=0,restoreDeadlineTimer=0,hiddenSince=0,resumeReloadPending=false,authStarted=false,authClientId='',validatorWaitTimer=0;
   function readSavedSession(){try{return localStorage.getItem('nticReportSession')||'';}catch(_){return '';}}
-  function fallbackToGoogle(id,text){
-    clearSavedSession();lock();google.accounts?.id?.disableAutoSelect();
+  function fallbackToGoogle(id,text,dropSession=false){
+    if(dropSession)clearSavedSession();
+    lock();window.google?.accounts?.id?.disableAutoSelect();
     const button=overlay().querySelector('#reportGoogleButton');if(button)button.hidden=false;
-    loadGoogleSignIn(id);message(text,false,false);
+    loadGoogleSignIn(id);message(text,!dropSession,false);
   }
   function restoreSavedSession(id,force){
     const saved=readSavedSession();if(!saved)return loadGoogleSignIn(id);
@@ -118,16 +126,16 @@
     const attempt=++restoreGeneration;restoreStartedAt=Date.now();clearTimeout(restoreDeadlineTimer);
     restoreDeadlineTimer=setTimeout(()=>{
       if(attempt!==restoreGeneration)return;restoreStartedAt=0;restoreGeneration++;
-      fallbackToGoogle(id,'保存されたログインを復元できませんでした。Googleでログインしてください。 / Could not restore the saved session. Please sign in with Google.');
+      fallbackToGoogle(id,'保存されたログインを復元できませんでした。Googleでログインするか再読み込みしてください。 / Could not restore the saved session. Sign in with Google or reload.',false);
     },25000);
     Promise.resolve().then(()=>validator(saved)).then(function(user){
       if(attempt!==restoreGeneration)return;clearTimeout(restoreDeadlineTimer);restoreStartedAt=0;
       if(user&&user.sessionToken&&user.role!=='pending'){finishSignIn(user,user.sessionToken,user.expiresAt);return;}
-      fallbackToGoogle(id,'Sesi tersimpan tidak dapat dipakai. Silakan login dengan Google. / The saved session could not be used. Please sign in with Google.');
+      fallbackToGoogle(id,'Sesi tersimpan tidak dapat dipakai. Silakan login dengan Google. / The saved session could not be used. Please sign in with Google.',true);
     }).catch(function(error){
       if(attempt!==restoreGeneration)return;clearTimeout(restoreDeadlineTimer);restoreStartedAt=0;
       const invalid=/AUTH_(?:INVALID|EXPIRED|REQUIRED)|ACCESS_DENIED/.test(String(error&&error.message||error));
-      fallbackToGoogle(id,invalid?'Sesi tersimpan sudah tidak berlaku. Silakan login dengan Google. / The saved session is no longer valid. Please sign in with Google.':'Sesi tersimpan tidak dapat diperiksa. Silakan login dengan Google. / The saved session could not be checked. Please sign in with Google.');
+      fallbackToGoogle(id,invalid?'Sesi tersimpan sudah tidak berlaku. Silakan login dengan Google. / The saved session is no longer valid. Please sign in with Google.':'Sesi tersimpan tidak dapat diperiksa. Periksa koneksi atau login dengan Google. / The saved session could not be checked. Check connection or sign in with Google.',invalid);
     });
   }
   function resumeSessionCheck(){
@@ -144,23 +152,29 @@
     if(readSavedSession()){
       if(validator)restoreSavedSession(authClientId,false);
       else{
-        /* keep the page blank while session validation runs */
         clearTimeout(validatorWaitTimer);validatorWaitTimer=setTimeout(()=>{
           if(validator||!readSavedSession())return;
-          fallbackToGoogle(authClientId,'保存されたログインを復元できませんでした。Googleでログインしてください。 / Could not restore the saved session. Please sign in with Google.');
+          fallbackToGoogle(authClientId,'保存されたログインを復元できませんでした。Googleでログインしてください。 / Could not restore the saved session. Please sign in with Google.',false);
         },8000);
       }
       return;
     }
     loadGoogleSignIn(authClientId);
   }
+  function renderGoogleButton(id){
+    const btnHost=document.getElementById('reportGoogleButton');if(!btnHost)return;
+    btnHost.replaceChildren();
+    google.accounts.id.initialize({client_id:id,callback:credential,auto_select:false,ux_mode:'popup',itp_support:true,use_fedcm_for_button:false});
+    google.accounts.id.renderButton(btnHost,{theme:'outline',size:'medium',text:'signin_with',shape:'rectangular',width:200});
+  }
   function loadGoogleSignIn(id){
     if(initializing)return;message('',false,false);initializing=true;
+    if(window.google&&window.google.accounts&&window.google.accounts.id){initializing=false;renderGoogleButton(id);return;}
     const script=document.createElement('script');script.src='https://accounts.google.com/gsi/client';script.async=true;
     script.onerror=()=>{initializing=false;message('Googleログインを読み込めませんでした。再読み込みしてください。 / Could not load Google sign-in. Please reload the page.',true);};
     script.onload=()=>{
-      google.accounts.id.initialize({client_id:id,callback:credential,auto_select:false,ux_mode:'popup',itp_support:true,use_fedcm_for_button:true,button_auto_select:false});
-      google.accounts.id.renderButton(document.getElementById('reportGoogleButton'),{theme:'outline',size:'medium',text:'signin_with',shape:'rectangular',width:200});
+      initializing=false;
+      renderGoogleButton(id);
     };document.head.append(script);
   }
   window.ReportAuth={
