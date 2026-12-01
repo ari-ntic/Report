@@ -267,6 +267,43 @@
     return url;
   }
 
+  const driveThumbnailCache = new Map();
+  const driveThumbnailPending = new Map();
+
+  function hydrateDriveThumbnails(rootElement, size = 240) {
+    const root = rootElement || document;
+    const images = root.querySelectorAll('img[data-drive-thumb-url]');
+    images.forEach(img => {
+      const rawUrl = img.getAttribute('data-drive-thumb-url');
+      img.removeAttribute('data-drive-thumb-url');
+      const fileId = viewerPhotoFileId(rawUrl);
+      if (!fileId) {
+        img.src = rawUrl || '';
+        return;
+      }
+      const cacheKey = size + ':' + fileId;
+      if (driveThumbnailCache.has(cacheKey)) {
+        img.src = driveThumbnailCache.get(cacheKey);
+        return;
+      }
+      let request = driveThumbnailPending.get(cacheKey);
+      if (!request) {
+        request = enqueueMenuLoad('drive-thumb:' + cacheKey, 90, async () => {
+          const res = await menuRpc('getPhotoThumbnail', fileId, size);
+          if (!res || !res.base64) throw new Error('Invalid thumbnail');
+          const dataUrl = 'data:' + (res.mimeType || 'image/jpeg') + ';base64,' + res.base64;
+          driveThumbnailCache.set(cacheKey, dataUrl);
+          return dataUrl;
+        }).finally(() => driveThumbnailPending.delete(cacheKey));
+        driveThumbnailPending.set(cacheKey, request);
+      }
+      request.then(dataUrl => {
+        if (dataUrl && img.isConnected) img.src = dataUrl;
+      }).catch(() => {
+        if (img.isConnected) img.src = toThumbnailUrl(rawUrl, 'w' + size);
+      });
+    });
+  }
   const i18n = {
   "ja": {
     "title": "📓 技能実習生・特定技能 報告記録",
@@ -2483,6 +2520,30 @@ function changeLanguage(lang) {
     const displayList = list.slice(0, targetCount);
 
     el.innerHTML = displayList.map(function(item, idx) {
+      return `
+        <div class="photo-thumb" role="button" tabindex="0" title="${escapeHtml(item.nama)} - ${escapeHtml(item.tanggal)}"
+             onclick="openPhotoViewerForGallery(${idx})"
+             onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPhotoViewerForGallery(${idx});}">
+          <img data-drive-thumb-url="${escapeHtml(item.fotoUrl)}" alt="${escapeHtml(item.nama)}">
+          <span class="photo-thumb-caption">${escapeHtml(item.nama)}</span>
+          ${authorLabel(item.uploaderName || item.authorName, true)}
+        </div>`;
+    }).join('');
+    hydrateDriveThumbnails(el, 240);
+  }
+
+    const containerWidth = el.clientWidth || 400;
+    const isCompactLayout = window.matchMedia("(max-width: 1000px)").matches;
+    const itemWidth = isCompactLayout ? 76 : 58;
+    const gridGap = 6;
+    const measuredColumns = Math.max(1, Math.floor((containerWidth + gridGap) / (itemWidth + gridGap)));
+    const columnsCount = isCompactLayout ? measuredColumns : Math.min(12, measuredColumns);
+    if (!isCompactLayout) el.style.setProperty('--photo-grid-columns', String(columnsCount));
+    
+    const targetCount = columnsCount * 3;
+    const displayList = list.slice(0, targetCount);
+
+    el.innerHTML = displayList.map(function(item, idx) {
       const thumbUrl = toThumbnailUrl(item.fotoUrl, 'w240');
       return `
         <div class="photo-thumb" role="button" tabindex="0" title="${escapeHtml(item.nama)} - ${escapeHtml(item.tanggal)}"
@@ -3054,18 +3115,18 @@ function changeLanguage(lang) {
     }
 
     grid.innerHTML = currentGalleryPhotos.map(function(item, idx) {
-      const thumbUrl = toThumbnailUrl(item.fotoUrl, 'w480');
       return `
         <div class="gallery-photo-thumb" role="button" tabindex="0" title="${escapeHtml(item.nama)} - ${escapeHtml(item.tanggal)}"
              onclick="openViewerFromGalleryModal(${idx})"
              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openViewerFromGalleryModal(${idx});}">
           <div class="gallery-photo-img-wrap">
-            <img class="gallery-main-img" src="${escapeHtml(thumbUrl)}" loading="lazy" alt="${escapeHtml(item.nama)}">
+            <img class="gallery-main-img" data-drive-thumb-url="${escapeHtml(item.fotoUrl)}" alt="${escapeHtml(item.nama)}">
           </div>
           <span class="gallery-photo-caption">${escapeHtml(item.nama)}</span>
         </div>`;
     }).join('');
 
+    hydrateDriveThumbnails(grid, 480);
     warmGallerySteps(result);
   }
 
