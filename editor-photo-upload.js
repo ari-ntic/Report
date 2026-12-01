@@ -105,98 +105,95 @@
 
 
   renderEditorPhotos = function() {
-    if (!reportEditorState) return;
+  if (!reportEditorState) return;
 
-    reportEditorState.newPhotos =
-      Array.isArray(reportEditorState.newPhotos)
-        ? reportEditorState.newPhotos
-        : [];
+  // Dibuat sebelum render pertama editor.
+  reportEditorState.newPhotos =
+    Array.isArray(reportEditorState.newPhotos)
+      ? reportEditorState.newPhotos
+      : [];
 
-    const box = document.getElementById('editorPhotos');
-    if (!box) return;
+  const box = document.getElementById('editorPhotos');
+  if (!box) return;
 
-    box.replaceChildren();
+  box.replaceChildren();
 
-    reportEditorState.photos.forEach(function(photo) {
-      const tile = document.createElement('div');
-      tile.className = 'editor-photo';
+  reportEditorState.photos.forEach(function(photo) {
+    const tile = document.createElement('div');
+    tile.className = 'editor-photo';
 
-      const thumb = document.createElement('button');
-      thumb.type = 'button';
-      thumb.className = 'editor-thumb';
+    const thumb = document.createElement('button');
+    thumb.type = 'button';
+    thumb.className = 'editor-thumb';
 
-      const image = document.createElement('img');
-      image.setAttribute('data-drive-thumb-url', photo.url);
-      image.alt = editorLabel('報告の写真', 'Report photo');
-      thumb.append(image);
-      thumb.onclick = () => openEditorPhoto(photo);
+    const image = document.createElement('img');
+    image.src = photo.url;
+    image.alt = editorLabel('報告の写真', 'Report photo');
+    thumb.append(image);
+    thumb.onclick = () => openEditorPhoto(photo);
 
-      const remove = document.createElement('button');
-      remove.type = 'button';
-      remove.className = 'editor-photo-remove';
-      remove.textContent = editorLabel('削除', 'Delete');
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'editor-photo-remove';
+    remove.textContent = editorLabel('削除', 'Delete');
 
-      remove.onclick = () => {
-        reportEditorState.photos =
-          reportEditorState.photos.filter(item => item !== photo);
-        reportEditorState.removedPhotos.push(photo.id);
-        renderEditorPhotos();
-      };
+    remove.onclick = () => {
+      reportEditorState.photos =
+        reportEditorState.photos.filter(item => item !== photo);
+      reportEditorState.removedPhotos.push(photo.id);
+      renderEditorPhotos();
+    };
 
-      tile.append(thumb, remove);
-      box.append(tile);
-    });
+    tile.append(thumb, remove);
+    box.append(tile);
+  });
 
-    reportEditorState.newPhotos.forEach(function(photo) {
-      const tile = document.createElement('div');
-      tile.className = 'editor-photo';
+  reportEditorState.newPhotos.forEach(function(photo) {
+    const tile = document.createElement('div');
+    tile.className = 'editor-photo';
 
-      const thumb = document.createElement('button');
-      thumb.type = 'button';
-      thumb.className = 'editor-thumb';
+    const thumb = document.createElement('button');
+    thumb.type = 'button';
+    thumb.className = 'editor-thumb';
 
-      const image = document.createElement('img');
-      image.src = photo.previewUrl;
-      image.alt = editorLabel('追加する写真', 'Photo to add');
-      thumb.append(image);
-      thumb.onclick = () =>
-        window.open(photo.previewUrl, '_blank', 'noopener');
+    const image = document.createElement('img');
+    image.src = photo.previewUrl;
+    image.alt = editorLabel('追加する写真', 'Photo to add');
+    thumb.append(image);
+    thumb.onclick = () =>
+      window.open(photo.previewUrl, '_blank', 'noopener');
 
-      const remove = document.createElement('button');
-      remove.type = 'button';
-      remove.className = 'editor-photo-remove';
-      remove.textContent = editorLabel('削除', 'Remove');
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'editor-photo-remove';
+    remove.textContent = editorLabel('削除', 'Remove');
 
-      remove.onclick = () => {
-        reportEditorState.newPhotos =
-          reportEditorState.newPhotos.filter(item => item !== photo);
-        renderEditorPhotos();
-      };
+    remove.onclick = () => {
+      reportEditorState.newPhotos =
+        reportEditorState.newPhotos.filter(item => item !== photo);
+      renderEditorPhotos();
+    };
 
-      tile.append(thumb, remove);
-      box.append(tile);
-    });
+    tile.append(thumb, remove);
+    box.append(tile);
+  });
 
-    if (!reportEditorState.photos.length && !reportEditorState.newPhotos.length) {
-      const empty = document.createElement('div');
-      empty.className = 'fu-history';
-      empty.textContent = packageT().noPhotos;
-      box.append(empty);
-    }
+  if (!reportEditorState.photos.length && !reportEditorState.newPhotos.length) {
+    const empty = document.createElement('div');
+    empty.className = 'fu-history';
+    empty.textContent = packageT().noPhotos;
+    box.append(empty);
+  }
 
-    const count = document.getElementById('editorPhotoCount');
-    if (count) {
-      const total =
-        reportEditorState.photos.length +
-        reportEditorState.removedPhotos.length +
-        reportEditorState.newPhotos.length;
-      count.textContent = total + ' / 5';
-    }
-
-    if (typeof hydrateDriveThumbnails === 'function') {
-      hydrateDriveThumbnails(box, 240);
-    }
-  };
+  const count = document.getElementById('editorPhotoCount');
+  if (count) {
+    const total =
+      reportEditorState.photos.length +
+      reportEditorState.removedPhotos.length +
+      reportEditorState.newPhotos.length;
+    count.textContent = total + ' / 5';
+  }
+};
 
 
   saveReportEditor = async function() {
