@@ -70,7 +70,7 @@
     if (!msg || msg.channel !== channel || msg.protocol !== 'ntic-report-v1') return;
     if (msg.type === 'ready') {
       let bridgeOrigin; try { bridgeOrigin=new URL(event.origin); } catch (_) { return; }
-      if (peer || !event.source || event.source !== frame?.contentWindow || bridgeOrigin.protocol !== 'https:' || !/^[a-z0-9-]+-script\.googleusercontent\.com$/.test(bridgeOrigin.hostname)) return;
+      if (peer || !event.source || bridgeOrigin.protocol !== 'https:' || !/^[a-z0-9-]+-script\.googleusercontent\.com$/.test(bridgeOrigin.hostname)) return;
       if (msg.version !== config.version) { resetBridge(Error('Report connection version mismatch'),true); return; }
       peer = event.source; peerOrigin = event.origin; clearTimeout(connectTimer); connectTimer=0;
       document.getElementById('reportConnectionNotice')?.remove();
