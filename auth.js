@@ -1,6 +1,7 @@
 /* Google sign-in starts a revocable 30-day device session; the ID token is not stored in browser storage. */
 (() => {
   'use strict';
+  if(window.REPORT_CONFIG?.passwordLoginEnabled)return;
   let token='',expires=0,waiters=[],validator,initializing=false,accessTransport,pendingToken='',pollTimer,checking=false,accountOutsideHandler,currentUser=null;
   function overlay() {
     let dialog=document.getElementById('reportLogin');if(dialog)return dialog;
