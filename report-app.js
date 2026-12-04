@@ -267,6 +267,77 @@
     return url;
   }
 
+
+  const privatePhotoThumbnails = new Map();
+  let privatePhotoThumbnailObserver;
+
+  function isPrivateReportPhoto(url) {
+    return typeof url === 'string' &&
+      /^https:\/\/drive\.google\.com\/thumbnail\?/.test(url) &&
+      /[?&]nticPrivate=1(?:&|$)/.test(url);
+  }
+
+  function reportThumbnailAttributes(url, width) {
+    const source = toThumbnailUrl(url, 'w' + width);
+    const id = isPrivateReportPhoto(url) && viewerPhotoFileId(url);
+    return id
+      ? `data-private-photo="${escapeHtml(id)}" data-photo-width="${width}"`
+      : `src="${escapeHtml(source)}"`;
+  }
+
+  function loadPrivateReportThumbnail(image) {
+    const id = image.dataset.privatePhoto;
+    const width = Number(image.dataset.photoWidth);
+    const key = id + ':' + width;
+    let request = privatePhotoThumbnails.get(key);
+    if (!request) {
+      request = enqueueMenuLoad('private-thumb:' + key, 80, async () => {
+        const result = await menuRpc('getPhotoThumbnail', id, width);
+        if (!result || !/^image\//.test(result.mimeType) || !result.base64) {
+          throw new Error('Thumbnail unavailable');
+        }
+        return 'data:' + result.mimeType + ';base64,' + result.base64;
+      });
+      privatePhotoThumbnails.set(key, request);
+      request.catch(() => privatePhotoThumbnails.delete(key));
+      while (privatePhotoThumbnails.size > 48) {
+        privatePhotoThumbnails.delete(privatePhotoThumbnails.keys().next().value);
+      }
+    }
+    request.then(source => { if (image.isConnected && source) image.src = source; })
+      .catch(() => { image.title = currentLang === 'ja' ? '写真を読み込めませんでした' : 'Thumbnail unavailable'; });
+  }
+
+  function observePrivateReportThumbnail(image) {
+    if (!('IntersectionObserver' in window)) {
+      loadPrivateReportThumbnail(image);
+      return;
+    }
+    privatePhotoThumbnailObserver ||= new IntersectionObserver(entries => {
+      entries.forEach(({target, isIntersecting}) => {
+        if (!isIntersecting) return;
+        privatePhotoThumbnailObserver.unobserve(target);
+        if (target.isConnected) loadPrivateReportThumbnail(target);
+      });
+    }, {rootMargin: '120px'});
+    privatePhotoThumbnailObserver.observe(image);
+  }
+
+  function observePrivateReportThumbnails(container) {
+    container.querySelectorAll('img[data-private-photo]').forEach(observePrivateReportThumbnail);
+  }
+
+  function setReportPhotoThumbnail(image, url, width = 240) {
+    const id = isPrivateReportPhoto(url) && viewerPhotoFileId(url);
+    if (id) {
+      image.dataset.privatePhoto = id;
+      image.dataset.photoWidth = width;
+      observePrivateReportThumbnail(image);
+    } else {
+      image.src = toThumbnailUrl(url, 'w' + width);
+    }
+  }
+
   const i18n = {
   "ja": {
     "title": "📓 技能実習生・特定技能 報告記録",
@@ -2483,16 +2554,16 @@ function changeLanguage(lang) {
     const displayList = list.slice(0, targetCount);
 
     el.innerHTML = displayList.map(function(item, idx) {
-      const thumbUrl = toThumbnailUrl(item.fotoUrl, 'w240');
       return `
         <div class="photo-thumb" role="button" tabindex="0" title="${escapeHtml(item.nama)} - ${escapeHtml(item.tanggal)}"
              onclick="openPhotoViewerForGallery(${idx})"
              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPhotoViewerForGallery(${idx});}">
-          <img src="${escapeHtml(thumbUrl)}" loading="lazy" alt="${escapeHtml(item.nama)}">
+          <img ${reportThumbnailAttributes(item.fotoUrl, 240)} loading="lazy" alt="${escapeHtml(item.nama)}">
           <span class="photo-thumb-caption">${escapeHtml(item.nama)}</span>
           ${authorLabel(item.uploaderName || item.authorName, true)}
         </div>`;
     }).join('');
+    observePrivateReportThumbnails(el);
   }
 
   window.addEventListener('resize', debounce(function() {
@@ -2896,7 +2967,6 @@ function changeLanguage(lang) {
 
       const pointerEvents = (absDist > 5 || opacity <= 0.08) ? 'none' : 'auto';
       const transform = `translate(-50%, -50%) translateX(${translateX}px) translateZ(${translateZ}px) rotateY(${rotateY}deg) scale(${scale})`;
-      const deckThumbUrl = toThumbnailUrl(p.url, 'w240');
 
       html += `
         <button type="button"
@@ -2904,10 +2974,11 @@ function changeLanguage(lang) {
           style="transform: ${transform}; opacity: ${opacity}; z-index: ${zIndex}; pointer-events: ${pointerEvents};"
           onclick="viewerGoTo(${i})"
           aria-label="Photo ${i + 1}">
-          <img src="${escapeHtml(deckThumbUrl)}" alt="">
+          <img ${reportThumbnailAttributes(p.url, 240)} alt="">
         </button>`;
     }
     thumbsContainer.innerHTML = html;
+    observePrivateReportThumbnails(thumbsContainer);
   }
 
   document.addEventListener('keydown', function(e) {
@@ -3054,18 +3125,18 @@ function changeLanguage(lang) {
     }
 
     grid.innerHTML = currentGalleryPhotos.map(function(item, idx) {
-      const thumbUrl = toThumbnailUrl(item.fotoUrl, 'w480');
       return `
         <div class="gallery-photo-thumb" role="button" tabindex="0" title="${escapeHtml(item.nama)} - ${escapeHtml(item.tanggal)}"
              onclick="openViewerFromGalleryModal(${idx})"
              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openViewerFromGalleryModal(${idx});}">
           <div class="gallery-photo-img-wrap">
-            <img class="gallery-main-img" src="${escapeHtml(thumbUrl)}" loading="lazy" alt="${escapeHtml(item.nama)}">
+            <img class="gallery-main-img" ${reportThumbnailAttributes(item.fotoUrl, 480)} loading="lazy" alt="${escapeHtml(item.nama)}">
           </div>
           <span class="gallery-photo-caption">${escapeHtml(item.nama)}</span>
         </div>`;
     }).join('');
 
+    observePrivateReportThumbnails(grid);
     warmGallerySteps(result);
   }
 
@@ -4234,7 +4305,8 @@ function warmThumbnail(url,priority,valid) {
   return request;
 }
 function warmPhotoThumbnails(photos,size,priority,valid) {
-  return Promise.all((photos||[]).map(photo=>warmThumbnail(toThumbnailUrl(photo.fotoUrl||photo.url,size),priority,valid)));
+  const urls = (photos || []).map(photo => photo.fotoUrl || photo.url).filter(url => !isPrivateReportPhoto(url));
+  return Promise.all(urls.map(url => warmThumbnail(toThumbnailUrl(url, size), priority, valid)));
 }
 function getPreparedGalleryPage(page,priority=100,valid=()=>true) {
   if(galleryPageCache[page]&&Date.now()-(galleryPreparedAt.get(page)||0)<60000)return Promise.resolve(galleryPageCache[page]);
@@ -4272,7 +4344,7 @@ async function warmMainMenus() {
     await getPreparedReportPage({company:'ALL',category:'ALL',urgency:'ALL',search:'',page:1},50,valid);
     if(!valid())return;
     const photos=[...((lastDashboardData&&lastDashboardData.latestPhotos)||[]),...((first&&first.photos)||[])];
-    for(const photo of photos){if(!valid())return;const id=viewerPhotoFileId(photo.fotoUrl||photo.url);if(id)await fetchOriginalViewerPhoto(id,10,valid).catch(()=>{});}
+    for(const photo of photos){if(!valid())return;if(isPrivateReportPhoto(photo.fotoUrl||photo.url))continue;const id=viewerPhotoFileId(photo.fotoUrl||photo.url);if(id)await fetchOriginalViewerPhoto(id,10,valid).catch(()=>{});}
   }catch(_){/* Menu requests can retry failed warming without blocking the page. */}
 }
 async function warmGallerySteps(result) {
@@ -4280,7 +4352,7 @@ async function warmGallerySteps(result) {
   const valid=()=>intent===menuIntent&&document.getElementById('galleryModalOverlay').classList.contains('is-open')&&!document.getElementById('photoViewerOverlay').classList.contains('is-open');
   try{
     await warmPhotoThumbnails(result.photos,'w480',60,valid);
-    for(const photo of result.photos||[]){if(!valid())return;const id=viewerPhotoFileId(photo.fotoUrl);if(id)await fetchOriginalViewerPhoto(id,20,valid).catch(()=>{});}
+    for(const photo of result.photos||[]){if(!valid())return;if(isPrivateReportPhoto(photo.fotoUrl))continue;const id=viewerPhotoFileId(photo.fotoUrl);if(id)await fetchOriginalViewerPhoto(id,20,valid).catch(()=>{});}
     if(!valid()||result.currentPage>=result.totalPages)return;
     const next=await getPreparedGalleryPage(result.currentPage+1,15,valid);
     if(next&&valid())await warmPhotoThumbnails(next.photos,'w480',15,valid);
@@ -4400,7 +4472,7 @@ function updatePackageLabels(){
 function packageCanEdit(){return !!packageEntry && packageLoaded && !packageBusy;}
 function renderPackagePhotos(){
  const box=document.getElementById('packagePhotos');if(!box)return;box.replaceChildren();if(!packagePhotos.length){box.textContent=packageT().noPhotos;return;}
- packagePhotos.forEach(photo=>{const card=document.createElement('div');card.className='package-photo';const img=document.createElement('img');img.src=toThumbnailUrl(photo.url,'w240');img.alt=packageT().photo;
+ packagePhotos.forEach(photo=>{const card=document.createElement('div');card.className='package-photo';const img=document.createElement('img');setReportPhotoThumbnail(img, photo.url);img.alt=packageT().photo;
  const by=document.createElement('div');by.innerHTML=authorLabel(photo.uploaderName || packageEntry.authorName, true);card.append(img,by);const button=document.createElement('button');button.type='button';button.className='revision-small-button package-danger';button.textContent=packageT().removePhoto;
  button.onclick=()=>{if(packageCanEdit())showPackageConfirm({method:'trashJournalItem',args:['photo',packageEntry.id,photo.id],title:packageT().removePhoto,description:packageReportLabel(packageEntry),permanent:false});};card.append(button);box.appendChild(card);});
 }
@@ -4783,7 +4855,7 @@ function renderEditorActions(){
  const actions=reportEditorState.actions.concat(reportEditorState.added);if(!actions.length){const empty=document.createElement('div');empty.className='fu-history';empty.textContent=reportsT().noHistory;box.append(empty);return;}actions.forEach(action=>{const added=reportEditorState.added.includes(action),wrap=document.createElement('div');wrap.className='editor-action';const line=document.createElement('div');line.className='editor-action-line';const note=document.createElement('textarea');note.rows=2;note.value=action.note;note.setAttribute('aria-label',revisionT().records);note.oninput=()=>action.note=note.value;const remove=document.createElement('button');remove.type='button';remove.className='editor-trash';remove.innerHTML=editorTrashIcon;remove.setAttribute('aria-label',packageT().removeFollow);remove.onclick=()=>{if(added)reportEditorState.added=reportEditorState.added.filter(a=>a!==action);else{reportEditorState.actions=reportEditorState.actions.filter(a=>a!==action);reportEditorState.removedActions.push(action.id);}renderEditorActions();};line.append(note,remove);wrap.append(line);
  const date=document.createElement('div');if(added)editorCalendar(date,action.date,v=>action.date=v,revisionT().followDate);else{date.className='fu-history-meta';date.textContent=revisionT().followDate+': '+(action.eventDate?action.eventDate.replaceAll('-','/'):revisionT().legacy);}wrap.append(date);box.append(wrap);});
 }
-function renderEditorPhotos(){const box=document.getElementById('editorPhotos');if(!box)return;box.replaceChildren();if(!reportEditorState.photos.length){box.textContent=packageT().noPhotos;return;}reportEditorState.photos.forEach(photo=>{const tile=document.createElement('div');tile.className='editor-photo';const thumb=document.createElement('button');thumb.type='button';thumb.className='editor-thumb';const img=document.createElement('img');img.src=photo.url;img.alt=editorLabel('報告の写真','Report photo');thumb.append(img);thumb.onclick=()=>openEditorPhoto(photo);const remove=document.createElement('button');remove.type='button';remove.className='editor-photo-remove';remove.textContent=editorLabel('削除','Delete');remove.onclick=()=>{reportEditorState.photos=reportEditorState.photos.filter(p=>p!==photo);reportEditorState.removedPhotos.push(photo.id);renderEditorPhotos();};tile.append(thumb,remove);box.append(tile);});}
+function renderEditorPhotos(){const box=document.getElementById('editorPhotos');if(!box)return;box.replaceChildren();if(!reportEditorState.photos.length){box.textContent=packageT().noPhotos;return;}reportEditorState.photos.forEach(photo=>{const tile=document.createElement('div');tile.className='editor-photo';const thumb=document.createElement('button');thumb.type='button';thumb.className='editor-thumb';const img=document.createElement('img');setReportPhotoThumbnail(img, photo.url);img.alt=editorLabel('報告の写真','Report photo');thumb.append(img);thumb.onclick=()=>openEditorPhoto(photo);const remove=document.createElement('button');remove.type='button';remove.className='editor-photo-remove';remove.textContent=editorLabel('削除','Delete');remove.onclick=()=>{reportEditorState.photos=reportEditorState.photos.filter(p=>p!==photo);reportEditorState.removedPhotos.push(photo.id);renderEditorPhotos();};tile.append(thumb,remove);box.append(tile);});}
 function openEditorPhoto(photo){let overlay=document.getElementById('editorPhotoViewer');if(!overlay){overlay=document.createElement('div');overlay.id='editorPhotoViewer';overlay.className='package-overlay';overlay.innerHTML='<section class="package-dialog"><img id="editorViewerImage"><div class="package-footer"><button type="button" id="editorViewerPrev">‹</button><span id="editorViewerCount"></span><button type="button" id="editorViewerNext">›</button><button type="button" id="editorViewerClose"></button></div></section>';document.body.append(overlay);}let index=reportEditorState.photos.indexOf(photo);const render=()=>{document.getElementById('editorViewerImage').src=reportEditorState.photos[index].url;document.getElementById('editorViewerCount').textContent=(index+1)+' / '+reportEditorState.photos.length;};document.getElementById('editorViewerPrev').onclick=()=>{index=(index-1+reportEditorState.photos.length)%reportEditorState.photos.length;render();};document.getElementById('editorViewerNext').onclick=()=>{index=(index+1)%reportEditorState.photos.length;render();};const close=()=>{overlay.hidden=true;};document.getElementById('editorViewerClose').textContent=editorLabel('閉じる','Close');document.getElementById('editorViewerClose').onclick=close;overlay.onclick=e=>{if(e.target===overlay)close();};overlay.hidden=false;render();}
 async function saveReportEditor(){
  if(packageBusy)return;const state=reportEditorState;if(!state.pending)state.pending={entryId:packageEntry.id,urgency:state.report.urgensi,category:document.getElementById('editorCategory').value,note:document.getElementById('editorNote').value,date:state.report.tanggal,actions:state.actions.map(a=>({id:a.id,note:a.note})),added:state.added.map(a=>({...a})),removedActions:state.removedActions.slice(),removedPhotos:state.removedPhotos.slice(),operationId:newSubmissionId()};
