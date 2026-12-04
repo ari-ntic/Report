@@ -67,7 +67,7 @@
         frame.src = url.href;
         document.body.append(frame);
         const timeoutMs=Math.min(Number(config.connectTimeoutMs)||20000,20000);
-        connectTimer=setTimeout(()=>resetBridge(Error('Google 接続を確認できません。時間をおいて再試行してください。 / Could not connect to Google. Please retry.'),true),timeoutMs);
+        connectTimer=setTimeout(()=>resetBridge(Object.assign(Error('Google 接続を確認できません。時間をおいて再試行してください。 / Could not connect to Google. Please retry.'), {code:'REPORT_CONNECT_TIMEOUT'}),true),timeoutMs);
       } catch(error) { resetBridge(error,true); }
       attempt.catch(()=>{});
       return attempt;
@@ -130,13 +130,20 @@
   async function invoke(method,args){
     const token=await window.ReportAuth.token();
     const durableSubmission = method === 'submitJurnalEntry' && /^[A-Za-z0-9_-]{8,100}$/.test(args[7] || '');
+    const durableUpload = method === 'uploadSinglePhoto';
+    if (durableUpload) {
+      const bytes = crypto.getRandomValues(new Uint8Array(16));
+      const uploadId = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+      args = [args[0], args[1] || '', uploadId];
+    }
+    const canRetry = durableSubmission || durableUpload;
     const connection = durableSubmission || method === 'saveJournalEditor'
       ? reportSaves : photoMethods.has(method) ? photoWrites : reads;
     try {
       try {
-        return await connection.send(method, args, token, undefined, durableSubmission ? 25000 : undefined);
+        return await connection.send(method, args, token, undefined, canRetry ? 25000 : undefined);
       } catch (error) {
-        if (!durableSubmission || error.code !== 'REPORT_RPC_TIMEOUT') throw error;
+        if (!canRetry || !['REPORT_RPC_TIMEOUT', 'REPORT_CONNECT_TIMEOUT'].includes(error.code)) throw error;
         return await connection.send(method, args, token, undefined, 40000);
       }
     } catch (error) {
