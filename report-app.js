@@ -1896,6 +1896,7 @@ function changeLanguage(lang) {
 
         if (res && res.success) {
           target.status = 'ready';
+          target.uploadedAt = Date.now();
           target.url = res.url;
           target.fileId = res.fileId;
           renderPhotoThumbnails();
@@ -4422,11 +4423,15 @@ async function draftMutation(change){
 }
 async function ensureDraftPhotosAvailable(){
   if(pendingSubmission)return; // Never change a submission whose result is uncertain.
-  const ready=selectedCompressedPhotos.filter(p=>p.status==='ready');
-  const result=ready.length?await menuRpc('checkDraftPhotos',ready.map(p=>p.fileId)):[];
-  for(const photo of selectedCompressedPhotos){
-    const check=result.find(r=>r.fileId===photo.fileId);
-    if(photo.status==='ready' && check && check.available)continue;
+  const recentUploadCutoff = Date.now() - 10 * 60 * 1000;
+  const recentlyUploaded = photo => photo.status === 'ready' && photo.uploadedAt >= recentUploadCutoff;
+  const olderPhotos = selectedCompressedPhotos.filter(photo => photo.status === 'ready' && !recentlyUploaded(photo));
+  const checks = olderPhotos.length
+    ? await menuRpc('checkDraftPhotos', olderPhotos.map(photo => photo.fileId))
+    : [];
+  const available = new Set(checks.filter(check => check.available).map(check => check.fileId));
+  for (const photo of selectedCompressedPhotos) {
+    if (recentlyUploaded(photo) || (photo.status === 'ready' && available.has(photo.fileId))) continue;
     if(!photo.base64){photo.status='error';continue;}
     // Only missing files are reuploaded; valid existing uploads remain reusable.
     photo.status='uploading';photo.retryCount=0;renderPhotoThumbnails();
@@ -4435,6 +4440,7 @@ async function ensureDraftPhotosAvailable(){
         selectedPersonSingle?selectedPersonSingle.fullName:(selectedPersonMulti?selectedPersonMulti.fullName:'Pemagang'));
       if(!response || !response.success)throw new Error('Upload failed');
       photo.fileId=response.fileId;photo.url=response.url;photo.status='ready';
+      photo.uploadedAt = Date.now();
     }catch(_){photo.status='error';}
   }
   renderPhotoThumbnails();
