@@ -178,6 +178,7 @@
     };document.head.append(script);
   }
   window.ReportAuth={
+    hasVerifiedSession(){return Boolean(token && expires>Date.now()+30000);},
     setValidator(fn){validator=fn;if(validator){clearTimeout(validatorWaitTimer);if(authStarted&&readSavedSession()&&authClientId&&!token)restoreSavedSession(authClientId,false);}},
     setAccessTransport(fn){accessTransport=fn;},
     token(){

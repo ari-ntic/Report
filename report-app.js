@@ -291,7 +291,7 @@
     const key = id + ':' + width;
     let request = privatePhotoThumbnails.get(key);
     if (!request) {
-      request = enqueueMenuLoad('private-thumb:' + key, 80, async () => {
+      request = enqueueMenuLoad('private-thumb:' + key, 100, async () => {
         const result = await menuRpc('getPhotoThumbnail', id, width);
         if (!result || !/^image\//.test(result.mimeType) || !result.base64) {
           throw new Error('Thumbnail unavailable');
@@ -553,10 +553,20 @@
   }
 };
 
-  window.onload = function() {
+  // The browser may prepare controls while signed out. Requests start only
+  // after the server confirms that the account has access to reports.
+  document.addEventListener('DOMContentLoaded', function() {
     setupRevisionControls();
-    loadRecentFollowUps();
+    setupPhotoUpload();
+    setupViewerZoomPan();
+    setupMobileScrollChaining();
+    setupUnloadCleanup();
+  }, { once: true });
+
+  window.addEventListener('report-login', function() {
+    mainLoadState.master = mainLoadState.todo = mainLoadState.journal = mainLoadState.followups = false;
     loadJurnalBootstrap();
+    loadRecentFollowUps();
     google.script.run
       .withSuccessHandler(function(data) {
         dbPersons = (data.persons || []).map(p => ({
@@ -585,12 +595,8 @@
       })
       .getInitialData();
 
-    setupPhotoUpload();
-    setupViewerZoomPan();
-    setupMobileScrollChaining();
-    setupUnloadCleanup();
     loadTodoList();
-  };
+  });
 
   function setupUnloadCleanup() {
     window.addEventListener('beforeunload', function() { saveDraftNow(); });
@@ -4332,32 +4338,59 @@ function primeReportPage(result) {
   if(!result)return;
   reportPageCache.set(JSON.stringify({company:'ALL',category:'ALL',urgency:'ALL',search:'',page:result.currentPage||1}),{at:Date.now(),result});
 }
-async function warmMainMenus() {
-  const sequence=++mainWarmSequence,intent=menuIntent;
-  const valid=()=>sequence===mainWarmSequence&&intent===menuIntent&&!['galleryModalOverlay','photoViewerOverlay','reportsModalOverlay','todoModalOverlay','followUpModalOverlay'].some(id=>document.getElementById(id).classList.contains('is-open'));
-  try {
-    await warmPhotoThumbnails((lastDashboardData&&lastDashboardData.latestPhotos)||[],'w240',60,valid);
-    if(!valid())return;
-    const first=await getPreparedGalleryPage(1,50,valid);
-    if(!valid())return;
-    await warmPhotoThumbnails((first&&first.photos)||[],'w480',50,valid);
-    if(!valid())return;
-    await getPreparedReportPage({company:'ALL',category:'ALL',urgency:'ALL',search:'',page:1},50,valid);
-    if(!valid())return;
-    const photos=[...((lastDashboardData&&lastDashboardData.latestPhotos)||[]),...((first&&first.photos)||[])];
-    for(const photo of photos){if(!valid())return;if(isPrivateReportPhoto(photo.fotoUrl||photo.url))continue;const id=viewerPhotoFileId(photo.fotoUrl||photo.url);if(id)await fetchOriginalViewerPhoto(id,10,valid).catch(()=>{});}
-  }catch(_){/* Menu requests can retry failed warming without blocking the page. */}
+let mainPrefetchScheduled = false;
+function warmMainMenus() {
+  if (mainPrefetchScheduled || document.hidden || !window.ReportAuth?.hasVerifiedSession() ||
+      !Object.values(mainLoadState).every(Boolean)) return;
+  mainPrefetchScheduled = true;
+  const run = () => {
+    mainPrefetchScheduled = false;
+    prepareMainMenus();
+  };
+  if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 2000 });
+  else setTimeout(run, 250);
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) warmMainMenus();
+});
+
+async function prepareMainMenus() {
+  const sequence = ++mainWarmSequence;
+  const intent = menuIntent;
+  const mainOverlays = ['galleryModalOverlay', 'photoViewerOverlay', 'reportsModalOverlay', 'todoModalOverlay', 'followUpModalOverlay'];
+  const valid = () => sequence === mainWarmSequence && intent === menuIntent &&
+    !document.hidden && window.ReportAuth?.hasVerifiedSession() &&
+    !mainOverlays.some(id => document.getElementById(id)?.classList.contains('is-open'));
+  if (!valid()) return;
+
+  try {
+    // Keep the first gallery page ready without fetching full-size photos.
+    const first = await getPreparedGalleryPage(1, 50, valid);
+    if (!valid()) return;
+    const filters = { company: 'ALL', category: 'ALL', urgency: 'ALL', search: '', page: 1 };
+    const firstReportPage = await getPreparedReportPage(filters, 45, valid);
+    if (!valid()) return;
+
+    const jobs = [warmPhotoThumbnails((first?.photos || []).slice(0, 8), 'w480', 35, valid)];
+    if (firstReportPage?.totalPages > 1) {
+      jobs.push(getPreparedReportPage({ ...filters, page: 2 }, 30, valid));
+    }
+    await Promise.allSettled(jobs);
+  } catch (_) { /* Opening a menu can retry its data request. */ }
+}
+
 async function warmGallerySteps(result) {
-  const intent=menuIntent;
-  const valid=()=>intent===menuIntent&&document.getElementById('galleryModalOverlay').classList.contains('is-open')&&!document.getElementById('photoViewerOverlay').classList.contains('is-open');
-  try{
-    await warmPhotoThumbnails(result.photos,'w480',60,valid);
-    for(const photo of result.photos||[]){if(!valid())return;if(isPrivateReportPhoto(photo.fotoUrl))continue;const id=viewerPhotoFileId(photo.fotoUrl);if(id)await fetchOriginalViewerPhoto(id,20,valid).catch(()=>{});}
-    if(!valid()||result.currentPage>=result.totalPages)return;
-    const next=await getPreparedGalleryPage(result.currentPage+1,15,valid);
-    if(next&&valid())await warmPhotoThumbnails(next.photos,'w480',15,valid);
-  }catch(_){}
+  const intent = menuIntent;
+  const valid = () => intent === menuIntent &&
+    document.getElementById('galleryModalOverlay').classList.contains('is-open') &&
+    !document.getElementById('photoViewerOverlay').classList.contains('is-open');
+  if (!valid() || result.currentPage >= result.totalPages) return;
+
+  try {
+    const next = await getPreparedGalleryPage(result.currentPage + 1, 15, valid);
+    if (next && valid()) await warmPhotoThumbnails((next.photos || []).slice(0, 8), 'w480', 15, valid);
+  } catch (_) { /* Page navigation can retry independently. */ }
 }
 function warmReportNext(result,filters) {
   const intent=menuIntent;
