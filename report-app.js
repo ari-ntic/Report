@@ -271,7 +271,46 @@
 
   const reportThumbnailRequests = new Map();
   const reportThumbnailWidth = 240;
+  const pendingReportThumbnails = new Map();
   let reportThumbnailObserver;
+  let reportThumbnailBatchAvailable = false;
+
+  function reportThumbnailSource(result) {
+    if (!result || !result.mimeType.startsWith('image/') || !result.base64) {
+      throw new Error('Thumbnail unavailable');
+    }
+    return 'data:' + result.mimeType + ';base64,' + result.base64;
+  }
+
+  async function flushReportThumbnails() {
+    const jobs = [...pendingReportThumbnails];
+    pendingReportThumbnails.clear();
+    try {
+      const results = await menuRpc('getPhotoThumbnails', jobs.map(([id]) => id));
+      for (const [id, {resolve, reject}] of jobs) {
+        if (Object.hasOwn(results || {}, id)) resolve(results[id]);
+        else menuRpc('getPhotoThumbnail', id, reportThumbnailWidth).then(resolve, reject);
+      }
+    } catch (error) {
+      jobs.forEach(([, job]) => job.reject(error));
+    }
+  }
+
+  function readReportThumbnail(id) {
+    if (!reportThumbnailBatchAvailable) return menuRpc('getPhotoThumbnail', id, reportThumbnailWidth);
+    return new Promise((resolve, reject) => {
+      pendingReportThumbnails.set(id, {resolve, reject});
+      if (pendingReportThumbnails.size === 1) queueMicrotask(flushReportThumbnails);
+    });
+  }
+
+  function primeReportThumbnails(result) {
+    reportThumbnailBatchAvailable = Object.hasOwn(result, 'thumbnailPreviews');
+    for (const [id, preview] of Object.entries(result.thumbnailPreviews || {})) {
+      if (reportThumbnailRequests.has(id) || !preview?.mimeType?.startsWith('image/') || !preview.base64) continue;
+      reportThumbnailRequests.set(id, {promise: Promise.resolve(reportThumbnailSource(preview)), settled: true});
+    }
+  }
 
   function reportThumbnailFileId(url) {
     if (typeof url !== 'string' ||
@@ -288,13 +327,9 @@
     const existing = reportThumbnailRequests.get(id);
     if (existing) return existing.promise;
 
-    const promise = enqueueMenuLoad('report-thumbnail:' + id, 100, async () => {
-      const result = await menuRpc('getPhotoThumbnail', id, reportThumbnailWidth);
-      if (!result || !/^image\//.test(result.mimeType) || !result.base64) {
-        throw new Error('Thumbnail unavailable');
-      }
-      return 'data:' + result.mimeType + ';base64,' + result.base64;
-    });
+    const promise = enqueueMenuLoad('report-thumbnail:' + id, 100, async () =>
+      reportThumbnailSource(await readReportThumbnail(id))
+    );
 
     const entry = { promise, settled: false };
     reportThumbnailRequests.set(id, entry);
@@ -2120,6 +2155,7 @@ function changeLanguage(lang) {
           if (!eventDateValue) eventDateValue = serverToday;
           renderEventDate();
         }
+        primeReportThumbnails(result);
         applyDashboardData(result.dashboard, true);
         applyJurnalPageData(result.jurnalPage, false);
         primeReportPage(result.jurnalPage);
@@ -2131,7 +2167,7 @@ function changeLanguage(lang) {
         loadDashboard(true);
         loadJurnalPage();
       })
-      .getJurnalBootstrap();
+      .getJurnalBootstrap(true);
   }
 
   function loadDashboard(followUpsAlreadyRequested = false) {
