@@ -268,55 +268,25 @@
   }
 
 
+  const privatePhotoThumbnails = new Map();
+  let privatePhotoThumbnailObserver;
 
-  const reportThumbnailRequests = new Map();
-  const reportThumbnailWidth = 240;
-  let reportThumbnailObserver;
+  function isPrivateReportPhoto(url) {
+    return typeof url === 'string' &&
+      /^https:\/\/drive\.google\.com\/thumbnail\?/.test(url) &&
+      /[?&]nticPrivate=1(?:&|$)/.test(url);
+  }
 
-  function reportThumbnailFileId(url) {
-    if (typeof url !== 'string' ||
-        !/^https:\/\/(?:drive\.google\.com|drive\.usercontent\.google\.com|lh3\.googleusercontent\.com)\//i.test(url)) return null;
+  function reportThumbnailAttributes(url, width) {
+    const source = toThumbnailUrl(url, 'w' + width);
+    const id = reportDriveThumbnailId(url);
+    const direct = isPrivateReportPhoto(url) ? '' : `src="${escapeHtml(source)}"`;
+    return id ? `${direct} data-report-photo="${escapeHtml(id)}" data-photo-width="${width}"` : direct;
+  }
+
+  function reportDriveThumbnailId(url) {
+    if (typeof url !== 'string' || !/^https:\/\/(?:drive\.google\.com|drive\.usercontent\.google\.com)\//i.test(url)) return null;
     return viewerPhotoFileId(url);
-  }
-
-  function reportThumbnailAttributes(url) {
-    const id = reportThumbnailFileId(url);
-    return id ? `data-report-photo="${escapeHtml(id)}"` : `src="${escapeHtml(url || '')}"`;
-  }
-
-  function requestReportThumbnail(id, priority, valid = () => true) {
-    const existing = reportThumbnailRequests.get(id);
-    if (existing && (existing.settled || existing.priority >= priority)) return existing.promise;
-
-    // Re-enqueueing promotes an idle request if the image has since become visible.
-    const promise = enqueueMenuLoad('report-thumbnail:' + id, priority, async () => {
-      const result = await menuRpc('getPhotoThumbnail', id, reportThumbnailWidth);
-      if (!result || !/^image\//.test(result.mimeType) || !result.base64) {
-        throw new Error('Thumbnail unavailable');
-      }
-      return 'data:' + result.mimeType + ';base64,' + result.base64;
-    }, valid);
-    if (existing?.promise === promise) {
-      existing.priority = priority;
-      return promise;
-    }
-
-    const entry = { promise, priority, settled: false };
-    reportThumbnailRequests.set(id, entry);
-    const discard = () => {
-      if (reportThumbnailRequests.get(id) === entry) reportThumbnailRequests.delete(id);
-    };
-    promise.then(source => {
-      if (!source) { discard(); return; }
-      entry.settled = true;
-      if (reportThumbnailRequests.size > 48) {
-        for (const [key, item] of reportThumbnailRequests) {
-          if (reportThumbnailRequests.size <= 48) break;
-          if (item.settled) reportThumbnailRequests.delete(key);
-        }
-      }
-    }, discard);
-    return promise;
   }
 
   function showUnavailableReportThumbnail(image) {
@@ -325,41 +295,74 @@
     image.title = currentLang === 'ja' ? '写真を読み込めませんでした' : 'Thumbnail unavailable';
   }
 
-  function loadReportThumbnail(image) {
-    requestReportThumbnail(image.dataset.reportPhoto, 100).then(source => {
+  function loadPrivateReportThumbnail(image) {
+    const id = image.dataset.reportPhoto;
+    const width = Number(image.dataset.photoWidth);
+    const key = id + ':' + width;
+    let request = privatePhotoThumbnails.get(key);
+    if (!request) {
+      request = enqueueMenuLoad('private-thumb:' + key, 100, async () => {
+        const result = await menuRpc('getPhotoThumbnail', id, width);
+        if (!result || !/^image\//.test(result.mimeType) || !result.base64) {
+          throw new Error('Thumbnail unavailable');
+        }
+        return 'data:' + result.mimeType + ';base64,' + result.base64;
+      });
+      privatePhotoThumbnails.set(key, request);
+      request.catch(() => privatePhotoThumbnails.delete(key));
+      while (privatePhotoThumbnails.size > 48) {
+        privatePhotoThumbnails.delete(privatePhotoThumbnails.keys().next().value);
+      }
+    }
+    request.then(source => {
       if (!image.isConnected || !source) return;
       image.addEventListener('error', () => showUnavailableReportThumbnail(image), { once: true });
       image.src = source;
     }).catch(() => showUnavailableReportThumbnail(image));
   }
 
-  function observeReportThumbnail(image) {
+  function observePrivateReportThumbnail(image) {
     if (!('IntersectionObserver' in window)) {
-      loadReportThumbnail(image);
+      loadPrivateReportThumbnail(image);
       return;
     }
-    reportThumbnailObserver ||= new IntersectionObserver(entries => {
+    privatePhotoThumbnailObserver ||= new IntersectionObserver(entries => {
       entries.forEach(({target, isIntersecting}) => {
         if (!isIntersecting) return;
-        reportThumbnailObserver.unobserve(target);
-        if (target.isConnected) loadReportThumbnail(target);
+        privatePhotoThumbnailObserver.unobserve(target);
+        if (target.isConnected) loadPrivateReportThumbnail(target);
       });
     }, {rootMargin: '120px'});
-    reportThumbnailObserver.observe(image);
+    privatePhotoThumbnailObserver.observe(image);
   }
 
-  function observeReportThumbnails(container) {
-    container.querySelectorAll('img[data-report-photo]').forEach(observeReportThumbnail);
-  }
-
-  function setReportPhotoThumbnail(image, url) {
-    const id = reportThumbnailFileId(url);
-    if (id) {
-      image.dataset.reportPhoto = id;
-      observeReportThumbnail(image);
-    } else if (url) {
-      image.src = url;
+  function prepareReportThumbnail(image) {
+    if (!image.hasAttribute('src')) {
+      observePrivateReportThumbnail(image);
+      return;
     }
+
+    function recover() {
+      image.removeEventListener('error', recover);
+      image.removeAttribute('src');
+      observePrivateReportThumbnail(image);
+    }
+
+    image.addEventListener('error', recover, { once: true });
+    if (image.complete && !image.naturalWidth) recover();
+  }
+
+  function observePrivateReportThumbnails(container) {
+    container.querySelectorAll('img[data-report-photo]').forEach(prepareReportThumbnail);
+  }
+
+  function setReportPhotoThumbnail(image, url, width = 240) {
+    const id = reportDriveThumbnailId(url);
+    if (!isPrivateReportPhoto(url)) image.src = toThumbnailUrl(url, 'w' + width);
+    if (!id) return;
+    image.dataset.reportPhoto = id;
+    image.dataset.photoWidth = width;
+    prepareReportThumbnail(image);
   }
 
   const i18n = {
@@ -2589,12 +2592,12 @@ function changeLanguage(lang) {
         <div class="photo-thumb" role="button" tabindex="0" title="${escapeHtml(item.nama)} - ${escapeHtml(item.tanggal)}"
              onclick="openPhotoViewerForGallery(${idx})"
              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPhotoViewerForGallery(${idx});}">
-          <img ${reportThumbnailAttributes(item.fotoUrl)} loading="lazy" alt="${escapeHtml(item.nama)}">
+          <img ${reportThumbnailAttributes(item.fotoUrl, 240)} loading="lazy" alt="${escapeHtml(item.nama)}">
           <span class="photo-thumb-caption">${escapeHtml(item.nama)}</span>
           ${authorLabel(item.uploaderName || item.authorName, true)}
         </div>`;
     }).join('');
-    observeReportThumbnails(el);
+    observePrivateReportThumbnails(el);
   }
 
   window.addEventListener('resize', debounce(function() {
@@ -3005,11 +3008,11 @@ function changeLanguage(lang) {
           style="transform: ${transform}; opacity: ${opacity}; z-index: ${zIndex}; pointer-events: ${pointerEvents};"
           onclick="viewerGoTo(${i})"
           aria-label="Photo ${i + 1}">
-          <img ${reportThumbnailAttributes(p.url)} alt="">
+          <img ${reportThumbnailAttributes(p.url, 240)} alt="">
         </button>`;
     }
     thumbsContainer.innerHTML = html;
-    observeReportThumbnails(thumbsContainer);
+    observePrivateReportThumbnails(thumbsContainer);
   }
 
   document.addEventListener('keydown', function(e) {
@@ -3161,13 +3164,13 @@ function changeLanguage(lang) {
              onclick="openViewerFromGalleryModal(${idx})"
              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openViewerFromGalleryModal(${idx});}">
           <div class="gallery-photo-img-wrap">
-            <img class="gallery-main-img" ${reportThumbnailAttributes(item.fotoUrl)} loading="lazy" alt="${escapeHtml(item.nama)}">
+            <img class="gallery-main-img" ${reportThumbnailAttributes(item.fotoUrl, 480)} loading="lazy" alt="${escapeHtml(item.nama)}">
           </div>
           <span class="gallery-photo-caption">${escapeHtml(item.nama)}</span>
         </div>`;
     }).join('');
 
-    observeReportThumbnails(grid);
+    observePrivateReportThumbnails(grid);
     warmGallerySteps(result);
   }
 
@@ -4286,6 +4289,7 @@ let menuDataEpoch=0,menuIntent=0,mainWarmSequence=0;
 let menuLoadWakeTimer=null;
 const galleryPreparedAt=new Map();
 const reportPageCache=new Map();
+const warmThumbnailCache=new Map();
 let todoPreparedAt=0;
 const mainLoadState={master:false,todo:false,journal:false,followups:false};
 function enqueueMenuLoad(key,priority,run,valid=()=>true) {
@@ -4322,9 +4326,21 @@ function changeMenuIntent() {menuIntent++;pumpMenuLoads();return menuIntent;}
 function invalidateMenuData() {
   menuDataEpoch++;reportPageCache.clear();galleryPageCache={};galleryPreparedAt.clear();mainWarmSequence++;pumpMenuLoads();
 }
-function warmPhotoThumbnails(photos, priority, valid) {
-  const ids = new Set((photos || []).map(photo => reportThumbnailFileId(photo.fotoUrl || photo.url)).filter(Boolean));
-  return Promise.allSettled([...ids].map(id => requestReportThumbnail(id, priority, valid)));
+function warmThumbnail(url,priority,valid) {
+  if(warmThumbnailCache.has(url))return warmThumbnailCache.get(url);
+  const request=enqueueMenuLoad('thumb:'+url,priority,()=>new Promise(resolve=>{
+    const image=new Image();let done=false;
+    const finish=()=>{if(done)return;done=true;clearTimeout(timer);resolve(true);};
+    image.onload=finish;image.onerror=finish;
+    const timer=setTimeout(finish,8000);image.src=url;if(image.complete)finish();
+  }),valid);
+  warmThumbnailCache.set(url,request);
+  request.then(result=>{if(!result)warmThumbnailCache.delete(url);},()=>warmThumbnailCache.delete(url));
+  return request;
+}
+function warmPhotoThumbnails(photos,size,priority,valid) {
+  const urls = (photos || []).map(photo => photo.fotoUrl || photo.url).filter(url => !isPrivateReportPhoto(url));
+  return Promise.all(urls.map(url => warmThumbnail(toThumbnailUrl(url, size), priority, valid)));
 }
 function getPreparedGalleryPage(page,priority=100,valid=()=>true) {
   if(galleryPageCache[page]&&Date.now()-(galleryPreparedAt.get(page)||0)<60000)return Promise.resolve(galleryPageCache[page]);
@@ -4383,7 +4399,7 @@ async function prepareMainMenus() {
     const firstReportPage = await getPreparedReportPage(filters, 45, valid);
     if (!valid()) return;
 
-    const jobs = [warmPhotoThumbnails((first?.photos || []).slice(0, 8), 35, valid)];
+    const jobs = [warmPhotoThumbnails((first?.photos || []).slice(0, 8), 'w480', 35, valid)];
     if (firstReportPage?.totalPages > 1) {
       jobs.push(getPreparedReportPage({ ...filters, page: 2 }, 30, valid));
     }
@@ -4400,7 +4416,7 @@ async function warmGallerySteps(result) {
 
   try {
     const next = await getPreparedGalleryPage(result.currentPage + 1, 15, valid);
-    if (next && valid()) await warmPhotoThumbnails((next.photos || []).slice(0, 8), 15, valid);
+    if (next && valid()) await warmPhotoThumbnails((next.photos || []).slice(0, 8), 'w480', 15, valid);
   } catch (_) { /* Page navigation can retry independently. */ }
 }
 function warmReportNext(result,filters) {
