@@ -282,9 +282,15 @@
     return 'data:' + result.mimeType + ';base64,' + result.base64;
   }
 
-  async function flushReportThumbnails() {
+  function flushReportThumbnails() {
     const jobs = [...pendingReportThumbnails];
     pendingReportThumbnails.clear();
+    for (let i = 0; i < jobs.length; i += 4) {
+      sendReportThumbnailBatch(jobs.slice(i, i + 4));
+    }
+  }
+
+  async function sendReportThumbnailBatch(jobs) {
     try {
       const results = await menuRpc('getPhotoThumbnails', jobs.map(([id]) => id));
       for (const [id, {resolve, reject}] of jobs) {
@@ -4333,7 +4339,7 @@ function pumpMenuLoads() {
     const foreground=job.priority>=100;
     // Limit visible thumbnails separately so they leave room for interactive menu reads.
     const thumbnail=job.key.startsWith('report-thumbnail:');
-    if(thumbnail ? menuThumbnailsRunning>=4 : menuLoadRunning-menuThumbnailsRunning>=2)continue;
+    if(thumbnail ? menuThumbnailsRunning>=8 : menuLoadRunning-menuThumbnailsRunning>=2)continue;
     if(!foreground&&(menuLoadRunning>0||menuLoadForeground>0||isFormSubmissionLocked||isSubmittingFollowUp))continue;
     job.running=true;menuLoadRunning++;if(foreground)menuLoadForeground++;
     if(thumbnail)menuThumbnailsRunning++;
